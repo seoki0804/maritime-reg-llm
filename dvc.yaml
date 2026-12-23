@@ -23,6 +23,7 @@ stages:
       - conf/config.yaml:
           - corpus.train_snapshot
           - corpus.asof
+          - corpus.exam_dates
     outs:
       - data/corpus:
           cache: false
@@ -46,4 +47,23 @@ stages:
           cache: false
     metrics:
       - reports/retrieval/index_stats.json:
+          cache: false
+  exams:
+    cmd: python -m mrl.exams.parse && python -m mrl.exams.sets
+    deps:
+      - src/mrl/exams/parse.py
+      - src/mrl/exams/sets.py
+      - data/raw/exams
+      - data/corpus/articles_2026-12-23.jsonl
+    outs:
+      - data/exams/questions_2025.jsonl:
+          cache: false
+      - data/exams/law_dev.jsonl:
+          cache: false
+      - data/exams/law_test.jsonl:
+          cache: false
+    metrics:
+      - reports/exams/summary.json:
+          cache: false
+      - reports/exams/law_sets.json:
           cache: false

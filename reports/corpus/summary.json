@@ -53,6 +53,114 @@
     "시행령": 769,
     "해양수산부령": 344
    }
+  },
+  "2025-03-01": {
+   "files": 50,
+   "partial_start": 7,
+   "overlap_pairs": 6,
+   "deleted_or_empty": 6,
+   "articles": 3475,
+   "articles_by_domain": {
+    "environment": 589,
+    "navigation": 534,
+    "seafarers": 530,
+    "ship_safety": 788,
+    "shipping_port": 1034
+   },
+   "chars_by_domain": {
+    "environment": 241065,
+    "navigation": 194691,
+    "seafarers": 195921,
+    "ship_safety": 272846,
+    "shipping_port": 395235
+   },
+   "articles_by_kind": {
+    "법률": 1383,
+    "시행규칙": 983,
+    "시행령": 765,
+    "해양수산부령": 344
+   }
+  },
+  "2025-05-24": {
+   "files": 50,
+   "partial_start": 7,
+   "overlap_pairs": 6,
+   "deleted_or_empty": 6,
+   "articles": 3475,
+   "articles_by_domain": {
+    "environment": 589,
+    "navigation": 534,
+    "seafarers": 530,
+    "ship_safety": 788,
+    "shipping_port": 1034
+   },
+   "chars_by_domain": {
+    "environment": 241198,
+    "navigation": 194780,
+    "seafarers": 195817,
+    "ship_safety": 273134,
+    "shipping_port": 395057
+   },
+   "articles_by_kind": {
+    "법률": 1383,
+    "시행규칙": 983,
+    "시행령": 765,
+    "해양수산부령": 344
+   }
+  },
+  "2025-08-23": {
+   "files": 50,
+   "partial_start": 7,
+   "overlap_pairs": 7,
+   "deleted_or_empty": 6,
+   "articles": 3475,
+   "articles_by_domain": {
+    "environment": 589,
+    "navigation": 534,
+    "seafarers": 530,
+    "ship_safety": 788,
+    "shipping_port": 1034
+   },
+   "chars_by_domain": {
+    "environment": 243468,
+    "navigation": 194795,
+    "seafarers": 195817,
+    "ship_safety": 273200,
+    "shipping_port": 395165
+   },
+   "articles_by_kind": {
+    "법률": 1383,
+    "시행규칙": 983,
+    "시행령": 765,
+    "해양수산부령": 344
+   }
+  },
+  "2025-11-15": {
+   "files": 50,
+   "partial_start": 8,
+   "overlap_pairs": 9,
+   "deleted_or_empty": 6,
+   "articles": 3476,
+   "articles_by_domain": {
+    "environment": 589,
+    "navigation": 534,
+    "seafarers": 531,
+    "ship_safety": 788,
+    "shipping_port": 1034
+   },
+   "chars_by_domain": {
+    "environment": 243620,
+    "navigation": 194795,
+    "seafarers": 196358,
+    "ship_safety": 273200,
+    "shipping_port": 395256
+   },
+   "articles_by_kind": {
+    "법률": 1384,
+    "시행규칙": 983,
+    "시행령": 765,
+    "해양수산부령": 344
+   }
   }
  },
  "changed": {

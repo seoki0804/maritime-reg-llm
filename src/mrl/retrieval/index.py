@@ -57,20 +57,28 @@ def main(cfg: DictConfig) -> None:
 
     client = QdrantClient(path=str(index_dir / "qdrant"))
     for key, spec in rc.dense.items():
+        todo = {
+            date: chunks
+            for date, chunks in chunks_by_date.items()
+            if rc.rebuild
+            or not client.collection_exists(collection_name(key, date))
+            or client.count(collection_name(key, date)).count != len(chunks)
+        }
+        if not todo:
+            print(key, "up to date")
+            continue
         torch.cuda.reset_peak_memory_stats()
         t = time.perf_counter()
-        enc = Dense(
-            key,
-            **OmegaConf.to_container(spec),
-            max_seq_length=rc.max_seq_length,
-            batch_size=rc.batch_size,
-        )
+        spec = {"batch_size": rc.batch_size, **OmegaConf.to_container(spec)}
+        enc = Dense(key, **spec, max_seq_length=rc.max_seq_length)
         load_sec = time.perf_counter() - t
-        for date, chunks in chunks_by_date.items():
+        for date, chunks in todo.items():
+            torch.cuda.reset_peak_memory_stats()
             t = time.perf_counter()
             dim = enc.build(client, collection_name(key, date), chunks)
             stats[date][key] = {
-                "model": spec.model,
+                "model": spec["model"],
+                "batch_size": spec["batch_size"],
                 "dim": dim,
                 "load_sec": round(load_sec, 1),
                 "encode_sec": round(time.perf_counter() - t, 1),

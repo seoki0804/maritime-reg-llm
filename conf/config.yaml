@@ -16,7 +16,16 @@ corpus:
   train_snapshot: "2025-12-31"
   # the "today" of this project; the corpus for serving and the end of the freshness window
   asof: "2026-12-23"
-  dates: ["${corpus.train_snapshot}", "${corpus.asof}"]
+  # 해기사 regular exams of 2025 (answer-posting day = exam day): questions are answered from
+  # the law in force on their exam day
+  exam_dates: ["2025-03-01", "2025-05-24", "2025-08-23", "2025-11-15"]
+  dates:
+    - ${corpus.train_snapshot}
+    - ${corpus.asof}
+    - ${corpus.exam_dates[0]}
+    - ${corpus.exam_dates[1]}
+    - ${corpus.exam_dates[2]}
+    - ${corpus.exam_dates[3]}
 
 retrieval:
   index_dir: data/index
@@ -28,12 +37,16 @@ retrieval:
     kure-v1: {model: nlpai-lab/KURE-v1}
     qwen3-emb-0.6b:
       model: Qwen/Qwen3-Embedding-0.6B
+      # a decoder: batch 16 at 1024 tokens spills past 4 GB
+      batch_size: 4
       query_prompt: "Instruct: Given a question about Korean maritime law, retrieve the statute article that answers it\nQuery: "
   batch_size: 16
   max_seq_length: 1024
   rrf_k: 60
   reranker: BAAI/bge-reranker-v2-m3
   rerank_depth: 30
+  # rebuild a dense collection even when it already holds every chunk
+  rebuild: false
 
 hydra:
   run:
