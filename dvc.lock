@@ -9,8 +9,8 @@ stages:
       size: 1064
     - path: src/mrl/corpus/fetch.py
       hash: md5
-      md5: 4c58ccd60c252f227c5a6afd9307d6ce
-      size: 6113
+      md5: fe76f894d106e1a4248d1d213a526cdc
+      size: 6104
     params:
       conf/config.yaml:
         corpus.asof: '2026-12-23'
@@ -56,3 +56,46 @@ stages:
       hash: md5
       md5: 0551b0d26dca982c8b3eccb8a3187dd5
       size: 2651
+  index:
+    cmd: python -m mrl.retrieval.index
+    deps:
+    - path: data/corpus
+      hash: md5
+      md5: f55c8991fd939655bec26f9363e3eff8.dir
+      size: 9553056
+      nfiles: 3
+    - path: src/mrl/retrieval/chunks.py
+      hash: md5
+      md5: 43e137e789a425f461285f0bcfc84ce4
+      size: 2830
+    - path: src/mrl/retrieval/index.py
+      hash: md5
+      md5: 755b6785d4c21c11c7c4dc7edac53f74
+      size: 3352
+    - path: src/mrl/retrieval/search.py
+      hash: md5
+      md5: 0c11013d32666871dea97795adf307ea
+      size: 5266
+    params:
+      conf/config.yaml:
+        retrieval.dense:
+          bge-m3:
+            model: BAAI/bge-m3
+          kure-v1:
+            model: nlpai-lab/KURE-v1
+          qwen3-emb-0.6b:
+            model: Qwen/Qwen3-Embedding-0.6B
+            query_prompt: "Instruct: Given a question about Korean maritime law, retrieve
+              the statute article that answers it\nQuery: "
+        retrieval.max_chars: 1200
+        retrieval.max_seq_length: 1024
+    outs:
+    - path: data/index
+      hash: md5
+      md5: 6a373b89845f92c15b6b4df1f243ff06.dir
+      size: 228810299
+      nfiles: 10
+    - path: reports/retrieval/index_stats.json
+      hash: md5
+      md5: d30e3f8a7123460f79cf1ee712d544ed
+      size: 1193

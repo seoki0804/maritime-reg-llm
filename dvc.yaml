@@ -29,3 +29,21 @@ stages:
     metrics:
       - reports/corpus/summary.json:
           cache: false
+  index:
+    cmd: python -m mrl.retrieval.index
+    deps:
+      - src/mrl/retrieval/chunks.py
+      - src/mrl/retrieval/search.py
+      - src/mrl/retrieval/index.py
+      - data/corpus
+    params:
+      - conf/config.yaml:
+          - retrieval.max_chars
+          - retrieval.dense
+          - retrieval.max_seq_length
+    outs:
+      - data/index:
+          cache: false
+    metrics:
+      - reports/retrieval/index_stats.json:
+          cache: false

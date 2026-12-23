@@ -1,0 +1,64 @@
+{
+ "2025-12-31": {
+  "chunks": {
+   "articles": 3479,
+   "chunks": 3572,
+   "split_articles": 87
+  },
+  "bm25": {
+   "build_sec": 5.3
+  },
+  "bge-m3": {
+   "model": "BAAI/bge-m3",
+   "dim": 1024,
+   "load_sec": 279.0,
+   "encode_sec": 85.0,
+   "peak_vram_gb": 1.44
+  },
+  "kure-v1": {
+   "model": "nlpai-lab/KURE-v1",
+   "dim": 1024,
+   "load_sec": 272.1,
+   "encode_sec": 63.4,
+   "peak_vram_gb": 1.44
+  },
+  "qwen3-emb-0.6b": {
+   "model": "Qwen/Qwen3-Embedding-0.6B",
+   "dim": 1024,
+   "load_sec": 142.6,
+   "encode_sec": 194.4,
+   "peak_vram_gb": 4.22
+  }
+ },
+ "2026-12-23": {
+  "chunks": {
+   "articles": 3485,
+   "chunks": 3581,
+   "split_articles": 89
+  },
+  "bm25": {
+   "build_sec": 5.5
+  },
+  "bge-m3": {
+   "model": "BAAI/bge-m3",
+   "dim": 1024,
+   "load_sec": 279.0,
+   "encode_sec": 65.1,
+   "peak_vram_gb": 1.44
+  },
+  "kure-v1": {
+   "model": "nlpai-lab/KURE-v1",
+   "dim": 1024,
+   "load_sec": 272.1,
+   "encode_sec": 64.8,
+   "peak_vram_gb": 1.44
+  },
+  "qwen3-emb-0.6b": {
+   "model": "Qwen/Qwen3-Embedding-0.6B",
+   "dim": 1024,
+   "load_sec": 142.6,
+   "encode_sec": 194.4,
+   "peak_vram_gb": 4.22
+  }
+ }
+}

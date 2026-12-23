@@ -21,3 +21,6 @@ mlflow.db
 .env
 /logs/
 wandb/
+
+# local tools (llama.cpp builds)
+/.tools/

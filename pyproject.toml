@@ -26,6 +26,12 @@ ml = [
     "dvc>=3.55",
     # Triton for Windows (torch 2.11 pairs with Triton 3.7): fast kernels for Qwen3.5 linear attention
     "triton-windows>=3.7,<3.8 ; sys_platform == 'win32'",
+    "sentence-transformers>=5.0",
+    "qdrant-client>=1.15",
+    "bm25s>=0.2",
+    "kiwipiepy>=0.21",
+    "lm-eval[hf]>=0.4.13",
+    "kaggle>=1.8",
 ]
 dev = [
     "pytest>=8.3",
@@ -58,6 +64,10 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# prompt text reads better unwrapped
+"src/mrl/synth/prompts.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

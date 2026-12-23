@@ -18,6 +18,23 @@ corpus:
   asof: "2026-12-23"
   dates: ["${corpus.train_snapshot}", "${corpus.asof}"]
 
+retrieval:
+  index_dir: data/index
+  # articles longer than this (after cleaning) are split at paragraph marks
+  max_chars: 1200
+  bm25: {k1: 1.2, b: 0.75}
+  dense:
+    bge-m3: {model: BAAI/bge-m3}
+    kure-v1: {model: nlpai-lab/KURE-v1}
+    qwen3-emb-0.6b:
+      model: Qwen/Qwen3-Embedding-0.6B
+      query_prompt: "Instruct: Given a question about Korean maritime law, retrieve the statute article that answers it\nQuery: "
+  batch_size: 16
+  max_seq_length: 1024
+  rrf_k: 60
+  reranker: BAAI/bge-reranker-v2-m3
+  rerank_depth: 30
+
 hydra:
   run:
     dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
