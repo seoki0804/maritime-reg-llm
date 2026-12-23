@@ -27,13 +27,32 @@ def main() -> None:
     import lm_eval
     import torch
 
-    model_args = f"pretrained={args.model},dtype={args.dtype}"
-    if args.load_in_4bit:
-        model_args += ",load_in_4bit=True,bnb_4bit_compute_dtype=bfloat16,bnb_4bit_quant_type=nf4"
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
+    if args.load_in_4bit:
+        # Transformers 5 takes 4-bit settings only as a quantization_config, which lm-eval's
+        # model_args string cannot carry: load the model here and hand it over.
+        from lm_eval.models.huggingface import HFLM
+        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+        quant = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16,
+        )
+        model = AutoModelForCausalLM.from_pretrained(
+            args.model, quantization_config=quant, dtype=torch.bfloat16, device_map="cuda"
+        )
+        lm = HFLM(
+            pretrained=model,
+            tokenizer=AutoTokenizer.from_pretrained(args.model),
+            batch_size=args.batch_size,
+        )
+        model_spec, model_args = lm, None
+    else:
+        model_spec, model_args = "hf", f"pretrained={args.model},dtype={args.dtype}"
     res = lm_eval.simple_evaluate(
-        model="hf",
+        model=model_spec,
         model_args=model_args,
         tasks=[TASK],
         num_fewshot=args.fewshot,

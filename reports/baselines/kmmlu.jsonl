@@ -1,0 +1,2 @@
+{"model": "Qwen/Qwen3.5-0.8B", "quant": "bfloat16", "task": "kmmlu_maritime_engineering", "fewshot": 5, "n": 600, "acc": 0.385, "acc_stderr": 0.0199, "minutes": 3.2, "peak_vram_gb": 2.94, "lm_eval": "0.4.13"}
+{"model": "Qwen/Qwen3.5-2B", "quant": "nf4", "task": "kmmlu_maritime_engineering", "fewshot": 5, "n": 600, "acc": 0.43, "acc_stderr": 0.0202, "minutes": 4.0, "peak_vram_gb": 3.2, "lm_eval": "0.4.13"}
