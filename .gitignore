@@ -1,0 +1,23 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# data and artifacts (re-created by scripts; exam papers are never committed)
+/data/
+/outputs/
+/multirun/
+/mlruns/
+/mlartifacts/
+mlflow.db
+/models/
+/runs/
+*.safetensors
+*.gguf
+
+# local
+.env
+/logs/
+wandb/

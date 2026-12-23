@@ -1,0 +1,18 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      # generated files (DVC-tracked reports, params.yaml, dvc.lock) stay as written
+      - id: end-of-file-fixer
+        exclude: ^(reports/|params\.yaml$|dvc\.lock$)
+      - id: trailing-whitespace
+        exclude: ^(reports/|params\.yaml$|dvc\.lock$)
+      - id: check-added-large-files
+        args: ["--maxkb=1500"]  # data and weights never go into git
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format

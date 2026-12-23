@@ -1,0 +1,31 @@
+stages:
+  fetch:
+    cmd: python -m mrl.corpus.fetch
+    deps:
+      - src/mrl/corpus/fetch.py
+      - conf/laws.yaml
+    params:
+      - conf/config.yaml:
+          - corpus.repo
+          - corpus.history_since
+          - corpus.asof
+    outs:
+      - data/raw/laws:
+          cache: false
+  build:
+    cmd: python -m mrl.corpus.build
+    deps:
+      - src/mrl/corpus/build.py
+      - src/mrl/corpus/parse.py
+      - src/mrl/corpus/versions.py
+      - data/raw/laws
+    params:
+      - conf/config.yaml:
+          - corpus.train_snapshot
+          - corpus.asof
+    outs:
+      - data/corpus:
+          cache: false
+    metrics:
+      - reports/corpus/summary.json:
+          cache: false

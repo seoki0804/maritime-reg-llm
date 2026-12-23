@@ -1,0 +1,27 @@
+# Laws in the corpus, grouped by the domain each LoRA expert covers.
+# Names are as written in the 국가법령정보센터; the legalize-kr folder is the name without spaces.
+# Every file in a law's folder (법률, 시행령, 시행규칙, or a standalone 해양수산부령) is included.
+domains:
+  navigation:   # 항법
+    - 해사안전기본법
+    - 해상교통안전법
+    - 선박의 입항 및 출항 등에 관한 법률
+    - 도선법
+  ship_safety:  # 선박안전
+    - 선박안전법
+    - 선박법
+    - 위험물 선박운송 및 저장규칙
+    - 어선법
+  environment:  # 해양환경
+    - 해양환경관리법
+    - 선박에서의 오염방지에 관한 규칙
+    - 해양폐기물 및 해양오염퇴적물 관리법
+  seafarers:    # 선원
+    - 선원법
+    - 선박직원법
+  shipping_port:  # 해운항만
+    - 해운법
+    - 항만법
+    - 국제항해선박 및 항만시설의 보안에 관한 법률
+    - 해양사고의 조사 및 심판에 관한 법률
+    - 수상에서의 수색ㆍ구조 등에 관한 법률

@@ -1,0 +1,98 @@
+{
+ "dates": {
+  "2025-12-31": {
+   "files": 50,
+   "partial_start": 8,
+   "overlap_pairs": 10,
+   "deleted_or_empty": 6,
+   "articles": 3479,
+   "articles_by_domain": {
+    "environment": 589,
+    "navigation": 534,
+    "seafarers": 531,
+    "ship_safety": 791,
+    "shipping_port": 1034
+   },
+   "chars_by_domain": {
+    "environment": 243620,
+    "navigation": 194795,
+    "seafarers": 196597,
+    "ship_safety": 276929,
+    "shipping_port": 396699
+   },
+   "articles_by_kind": {
+    "법률": 1386,
+    "시행규칙": 983,
+    "시행령": 766,
+    "해양수산부령": 344
+   }
+  },
+  "2026-12-23": {
+   "files": 50,
+   "partial_start": 8,
+   "overlap_pairs": 11,
+   "deleted_or_empty": 6,
+   "articles": 3485,
+   "articles_by_domain": {
+    "environment": 591,
+    "navigation": 534,
+    "seafarers": 533,
+    "ship_safety": 791,
+    "shipping_port": 1036
+   },
+   "chars_by_domain": {
+    "environment": 246859,
+    "navigation": 195163,
+    "seafarers": 196988,
+    "ship_safety": 276985,
+    "shipping_port": 398277
+   },
+   "articles_by_kind": {
+    "법률": 1388,
+    "시행규칙": 984,
+    "시행령": 769,
+    "해양수산부령": 344
+   }
+  }
+ },
+ "changed": {
+  "from": "2025-12-31",
+  "to": "2026-12-23",
+  "articles": 117,
+  "new_articles": 6,
+  "by_domain": {
+   "environment": 41,
+   "navigation": 11,
+   "seafarers": 14,
+   "ship_safety": 11,
+   "shipping_port": 40
+  },
+  "laws": {
+   "해양환경관리법 시행규칙": 24,
+   "수상에서의 수색ㆍ구조 등에 관한 법률 시행령": 12,
+   "선박안전법 시행규칙": 11,
+   "해운법": 10,
+   "해양환경관리법": 8,
+   "선박의 입항 및 출항 등에 관한 법률 시행규칙": 6,
+   "선박직원법 시행규칙": 6,
+   "해양환경관리법 시행령": 6,
+   "해운법 시행령": 5,
+   "선박의 입항 및 출항 등에 관한 법률": 4,
+   "선원법 시행령": 4,
+   "선원법": 3,
+   "수상에서의 수색ㆍ구조 등에 관한 법률": 3,
+   "수상에서의 수색ㆍ구조 등에 관한 법률 시행규칙": 2,
+   "항만법": 2,
+   "항만법 시행령": 2,
+   "국제항해선박 및 항만시설의 보안에 관한 법률 시행규칙": 1,
+   "도선법 시행규칙": 1,
+   "선박에서의 오염방지에 관한 규칙": 1,
+   "선원법 시행규칙": 1,
+   "항만법 시행규칙": 1,
+   "해양사고의 조사 및 심판에 관한 법률": 1,
+   "해양폐기물 및 해양오염퇴적물 관리법": 1,
+   "해양폐기물 및 해양오염퇴적물 관리법 시행령": 1,
+   "해운법 시행규칙": 1
+  }
+ }
+}

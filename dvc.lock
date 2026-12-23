@@ -1,0 +1,58 @@
+schema: '2.0'
+stages:
+  fetch:
+    cmd: python -m mrl.corpus.fetch
+    deps:
+    - path: conf/laws.yaml
+      hash: md5
+      md5: c0a8f36aad159aeb3b90201c511e3cd1
+      size: 1064
+    - path: src/mrl/corpus/fetch.py
+      hash: md5
+      md5: 4c58ccd60c252f227c5a6afd9307d6ce
+      size: 6113
+    params:
+      conf/config.yaml:
+        corpus.asof: '2026-12-23'
+        corpus.history_since: '2023-01-01'
+        corpus.repo: legalize-kr/legalize-kr
+    outs:
+    - path: data/raw/laws
+      hash: md5
+      md5: fe413b2be8097e8bc2245de056365d48.dir
+      size: 31840766
+      nfiles: 287
+  build:
+    cmd: python -m mrl.corpus.build
+    deps:
+    - path: data/raw/laws
+      hash: md5
+      md5: fe413b2be8097e8bc2245de056365d48.dir
+      size: 31840766
+      nfiles: 287
+    - path: src/mrl/corpus/build.py
+      hash: md5
+      md5: 499c94a6ab4d308240e06573515e3d80
+      size: 4914
+    - path: src/mrl/corpus/parse.py
+      hash: md5
+      md5: 9dbda70754973f95e927f10d5a201756
+      size: 3742
+    - path: src/mrl/corpus/versions.py
+      hash: md5
+      md5: 0b16a0dcfb3b6ff05fe235bbbf3f15d7
+      size: 1993
+    params:
+      conf/config.yaml:
+        corpus.asof: '2026-12-23'
+        corpus.train_snapshot: '2025-12-31'
+    outs:
+    - path: data/corpus
+      hash: md5
+      md5: f55c8991fd939655bec26f9363e3eff8.dir
+      size: 9553056
+      nfiles: 3
+    - path: reports/corpus/summary.json
+      hash: md5
+      md5: 0551b0d26dca982c8b3eccb8a3187dd5
+      size: 2651

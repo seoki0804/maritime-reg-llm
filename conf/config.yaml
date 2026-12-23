@@ -1,0 +1,23 @@
+defaults:
+  - _self_
+
+paths:
+  raw: data/raw
+  corpus: data/corpus
+  reports: reports
+
+corpus:
+  repo: legalize-kr/legalize-kr
+  laws_file: conf/laws.yaml
+  # keep every version promulgated since this date, plus the last one before it,
+  # so any date from here on can be answered with the version then in force
+  history_since: "2023-01-01"
+  # the training snapshot; amendments in force after it make the freshness test set
+  train_snapshot: "2025-12-31"
+  # the "today" of this project; the corpus for serving and the end of the freshness window
+  asof: "2026-12-23"
+  dates: ["${corpus.train_snapshot}", "${corpus.asof}"]
+
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
