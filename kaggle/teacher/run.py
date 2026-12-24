@@ -58,14 +58,18 @@ def find_package(root: Path) -> Path:
 INPUT = find_input()
 
 
+def say(*parts: object) -> None:
+    print(time.strftime("%H:%M:%S"), *parts, flush=True)
+
+
 def sh(cmd: str) -> None:
-    print("+", cmd, flush=True)
+    say("+", cmd)
     subprocess.run(cmd, shell=True, check=True)
 
 
 def fetch(url: str, dest: Path) -> Path:
     if not dest.exists():
-        print("download", url, flush=True)
+        say("download", url)
         urllib.request.urlretrieve(url, dest)
     return dest
 
@@ -98,15 +102,26 @@ def build_llama() -> Path:
 
 
 def setup_model() -> Path:
+    # more parallel chunks for the ~20 GB file
+    os.environ.setdefault("HF_XET_HIGH_PERFORMANCE", "1")
     from huggingface_hub import hf_hub_download
 
     return Path(hf_hub_download(MODEL_REPO, MODEL_FILE, local_dir=TMP / "model"))
 
 
+def gpu_mib() -> int:
+    """Memory in use over all GPUs, in MiB."""
+    query = ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"]
+    out = subprocess.run(query, capture_output=True, text=True, check=True).stdout
+    return sum(int(x) for x in out.split())
+
+
 def start_server(server: Path, model: Path) -> subprocess.Popen:
-    env = dict(
-        os.environ, LD_LIBRARY_PATH=f"{server.parent}:{os.environ.get('LD_LIBRARY_PATH', '')}"
-    )
+    libs = {str(server.parent)}
+    if TMP / "llama" in server.parents:  # the CUDA runtime tarball may unpack beside bin/
+        libs |= {str(p.parent) for p in (TMP / "llama").rglob("lib*.so*")}
+    path = ":".join([*sorted(libs), os.environ.get("LD_LIBRARY_PATH", "")])
+    env = dict(os.environ, LD_LIBRARY_PATH=path)
     cmd = [
         str(server), "-m", str(model), "--host", "127.0.0.1", "--port", "8080",
         "-ngl", "999", "--split-mode", "layer", "--tensor-split", "1,1",
@@ -120,7 +135,15 @@ def start_server(server: Path, model: Path) -> subprocess.Popen:
     for _ in range(180):
         try:
             if requests.get("http://127.0.0.1:8080/health", timeout=5).status_code == 200:
-                print("server ready", flush=True)
+                used = gpu_mib()
+                say("server ready,", used, "MiB used on the GPUs")
+                for line in (WORK / "llama-server.log").read_text(errors="replace").splitlines():
+                    if any(k in line for k in ("CUDA", "offloaded", "buffer size")):
+                        print("  ", line.strip(), flush=True)
+                if used < 8 * 1024:  # the weights alone take several GiB per GPU
+                    proc.terminate()
+                    proc.wait(timeout=60)
+                    raise RuntimeError("llama-server came up on the CPU")
                 return proc
         except requests.RequestException:
             pass
@@ -158,6 +181,7 @@ def main() -> None:
     print("input", INPUT, sorted(p.name for p in INPUT.iterdir()), flush=True)
     package = find_package(INPUT)
     model = setup_model()
+    say("model", model.name, f"{model.stat().st_size / 2**30:.1f} GiB")
     try:
         proc = start_server(setup_llama(), model)
     except RuntimeError:
@@ -165,7 +189,7 @@ def main() -> None:
         print("prebuilt llama-server failed; building for sm_75", flush=True)
         proc = start_server(build_llama(), model)
     gen = [sys.executable, "-m", "mrl.synth.generate", "--workers", str(SLOTS)]
-    env = dict(os.environ, PYTHONPATH=str(package))
+    env = dict(os.environ, PYTHONPATH=str(package), PYTHONUNBUFFERED="1")  # progress in the log
     snapshot = INPUT / "chunks_2025-12-31.jsonl"
     try:
         if "smoke" in STAGES:  # every stage on a few inputs: speed and drop rates

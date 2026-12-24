@@ -14,6 +14,8 @@ DEICTIC = re.compile(
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # Users do not know article numbers, and a number in the question gives retrieval away.
 ARTICLE_NO = re.compile(r"제\s?\d+\s?조")
+# a freshness question must not say that it asks about an amendment
+CHANGE_HINT = re.compile(r"개정|바뀐|신규로|새로\s?(?:추가|생긴|신설)")
 BARE_LABEL = re.compile(r"^\(?[A-Da-d①-④1-4가-라]\)?[.)]?$")
 SPACE = re.compile(r"\s+")
 
@@ -96,6 +98,8 @@ def check_fresh(item: dict, new_text: str, old_text: str | None) -> str | None:
     reason = check(item, new_text)
     if reason:
         return reason
+    if CHANGE_HINT.search(item["question"]):
+        return "change_hint_in_question"
     if old_text and _norm(item["evidence"]) in _norm(old_text):
         return "evidence_unchanged"
     return None

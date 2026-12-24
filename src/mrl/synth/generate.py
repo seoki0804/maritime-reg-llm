@@ -21,7 +21,12 @@ import requests
 
 from mrl.retrieval.chunks import clean, header
 from mrl.synth.filters import check, parse_items
-from mrl.synth.prompts import fresh_messages, question_messages, review_messages
+from mrl.synth.prompts import (
+    changed_lines,
+    fresh_messages,
+    question_messages,
+    review_messages,
+)
 
 
 def chat(url: str, model: str, messages: list[dict], max_tokens: int, retries: int = 3) -> str:
@@ -96,11 +101,17 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.stage == "fresh":
-        jobs = {}
-        for row in _read_jsonl(args.chunks)[: args.limit]:
+        jobs, cosmetic = {}, 0
+        for row in _read_jsonl(args.chunks):
+            old = clean(row["old_text"]) if row.get("old_text") else None
+            changed = changed_lines(clean(row["text"]), old)
+            if not changed:  # only amendment notes or spacing changed
+                cosmetic += 1
+                continue
             new = {"text": f"{header(row)}\n{clean(row['text'])}", "ref": row["ref"]}
-            old = clean(row["old_text"]) if row.get("old_text") else "(없음: 새로 생긴 조문)"
-            jobs[row["id"]] = fresh_messages(new, old)
+            jobs[row["id"]] = fresh_messages(new, old or "(없음: 새로 생긴 조문)", changed)
+        jobs = dict(list(jobs.items())[: args.limit])
+        print(f"skipped {cosmetic} articles with no changed line")
         _run(jobs, lambda k, reply: {"key": k, "reply": reply}, args.out, args.workers, 1024, args)
         return
 
@@ -118,10 +129,7 @@ def main() -> None:
         chunk = chunks.get(row["key"])
         for i, item in enumerate(parse_items(row["reply"]) or []):
             if chunk and check(item, chunk["text"]) is None:
-                shown = {k: item.get(k) for k in ("question", "choices", "answer_index", "answer")}
-                jobs[f"{row['key']}|{i}"] = review_messages(
-                    chunk, json.dumps(shown, ensure_ascii=False)
-                )
+                jobs[f"{row['key']}|{i}"] = review_messages(chunk, item)
     _run(jobs, lambda k, reply: {"key": k, "reply": reply}, args.out, args.workers, 256, args)
 
 

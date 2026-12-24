@@ -2,7 +2,7 @@ import json
 
 from mrl.synth.assemble import assemble, split_of
 from mrl.synth.filters import check, check_fresh, evidence_in, numbers_in, parse_items
-from mrl.synth.prompts import counts, question_messages
+from mrl.synth.prompts import changed_lines, counts, question_messages, review_messages
 
 TEXT = (
     "「선원법」 제60조(근로시간 및 휴식시간)\n제6장 근로시간 및 승무정원\n"
@@ -101,3 +101,22 @@ def test_check_fresh_needs_changed_evidence():
     assert check_fresh(same, TEXT, old) == "evidence_unchanged"
     assert check_fresh(GOOD, TEXT, old) is None
     assert check_fresh(same, TEXT, None) is None
+    hint = dict(GOOD, question="개정된 선원법상 선원의 1일 근로시간은 몇 시간인가?")
+    assert check_fresh(hint, TEXT, None) == "change_hint_in_question"
+
+
+def test_changed_lines():
+    old = "1. 갑 분야의 자격\n2. 실무수습  3개월 이상"
+    new = "1. 갑 분야 또는 을 분야의 자격\n2. 실무수습 3개월 이상\n3. 새 요건"
+    assert changed_lines(new, old) == ["1. 갑 분야 또는 을 분야의 자격", "3. 새 요건"]
+    assert changed_lines(old, old) == []
+    assert changed_lines(new, None) == new.splitlines()
+
+
+def test_review_shows_choices_for_mcq_only():
+    chunk = {"text": TEXT}
+    short = review_messages(chunk, GOOD)[1]["content"]
+    assert '"type": "short"' in short
+    assert "choices" not in short.split("[문제]")[1]
+    mcq = dict(GOOD, type="mcq", choices=["8시간", "9시간", "10시간", "12시간"], answer_index=0)
+    assert '"answer_index": 0' in review_messages(chunk, mcq)[1]["content"]

@@ -144,12 +144,13 @@ def main() -> None:
 
     if args.fresh:
         changed = {r["id"]: r for r in _read_jsonl(args.chunks)}
-        items, drops = assemble_fresh(changed, _read_jsonl(args.raw))
+        raw = _read_jsonl(args.raw)
+        items, drops = assemble_fresh(changed, raw)
         args.out.mkdir(parents=True, exist_ok=True)
         with (args.out / "fresh.jsonl").open("w", encoding="utf-8") as f:
             for it in items:
                 f.write(json.dumps(it, ensure_ascii=False) + "\n")
-        stats = {"articles_asked": len(changed), "kept": len(items), "dropped": dict(drops)}
+        stats = {"articles_asked": len(raw), "kept": len(items), "dropped": dict(drops)}
         path = args.stats.with_name("fresh_stats.json")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(stats, ensure_ascii=False, indent=1) + "\n", "utf-8")
