@@ -14,6 +14,7 @@ import argparse
 import json
 import re
 import shutil
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +80,7 @@ def main() -> None:
     ap.add_argument("cmd", choices=["push", "status", "fetch"])
     ap.add_argument("--stages", default="smoke")
     ap.add_argument("--resume", action="store_true", help="attach the last run's output")
+    ap.add_argument("--keep-dataset", action="store_true", help="push the kernel only")
     args = ap.parse_args()
 
     a, user = api()
@@ -92,14 +94,34 @@ def main() -> None:
         print("fetched to", dest)
         return
 
-    folder = build_dataset(user)
-    try:
-        a.dataset_status(f"{user}/{DATASET}")
-        a.dataset_create_version(str(folder), "update", dir_mode="zip")
-    except Exception:
-        a.dataset_create_new(str(folder), public=False, dir_mode="zip")
+    if not args.keep_dataset:
+        folder = build_dataset(user)
+        try:
+            a.dataset_status(f"{user}/{DATASET}")
+            a.dataset_create_version(str(folder), "update", dir_mode="zip")
+        except Exception:
+            a.dataset_create_new(str(folder), public=False, dir_mode="zip")
+    wait_ready(a, f"{user}/{DATASET}")
     kernel = build_kernel(user, args.stages.split(","), args.resume)
-    print(a.kernels_push(str(kernel)))
+    result = a.kernels_push(str(kernel))
+    print(result)
+    bad = getattr(result, "invalid_dataset_sources", None) or getattr(
+        result, "invalidDatasetSources", None
+    )
+    if bad:
+        raise SystemExit(f"kernel pushed without its dataset: {bad}")
+
+
+def wait_ready(a, ref: str, minutes: int = 15) -> None:
+    """A new dataset version is processed for a while; a kernel pushed before then runs without
+    it (invalidDatasetSources)."""
+    for _ in range(minutes * 6):
+        status = str(a.dataset_status(ref)).lower()
+        if "ready" in status:
+            return
+        print("dataset", status, flush=True)
+        time.sleep(10)
+    raise TimeoutError(f"{ref} not ready after {minutes} minutes")
 
 
 if __name__ == "__main__":

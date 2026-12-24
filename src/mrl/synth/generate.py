@@ -59,6 +59,7 @@ def _run(jobs: dict[str, list[dict]], fn, out: Path, workers: int, max_tokens: i
     todo = {k: m for k, m in jobs.items() if k not in done}
     print(f"{len(done)} done, {len(todo)} to go")
     start = time.perf_counter()
+    written = 0
     with out.open("a", encoding="utf-8") as f, ThreadPoolExecutor(workers) as pool:
         futures = {
             pool.submit(chat, args.url, args.model, m, max_tokens): k for k, m in todo.items()
@@ -72,9 +73,14 @@ def _run(jobs: dict[str, list[dict]], fn, out: Path, workers: int, max_tokens: i
                 continue
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
             f.flush()
+            written += 1
             if i % 50 == 0:
                 rate = i / (time.perf_counter() - start)
-                print(f"{i}/{len(todo)} ({rate:.2f}/s)")
+                print(f"{i}/{len(todo)} ({rate:.2f}/s)", flush=True)
+    elapsed = time.perf_counter() - start
+    print(
+        f"wrote {written} of {len(todo)} in {elapsed:.0f}s ({written / max(elapsed, 1e-9):.2f}/s)"
+    )
 
 
 def main() -> None:
@@ -91,7 +97,7 @@ def main() -> None:
 
     if args.stage == "fresh":
         jobs = {}
-        for row in _read_jsonl(args.chunks):
+        for row in _read_jsonl(args.chunks)[: args.limit]:
             new = {"text": f"{header(row)}\n{clean(row['text'])}", "ref": row["ref"]}
             old = clean(row["old_text"]) if row.get("old_text") else "(없음: 새로 생긴 조문)"
             jobs[row["id"]] = fresh_messages(new, old)

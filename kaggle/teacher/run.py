@@ -8,6 +8,7 @@ this run picks up the finished replies from it.
 """
 
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -30,9 +31,31 @@ SLOTS = 8  # parallel sequences in llama-server
 CTX_PER_SLOT = 4096
 STAGES = ["smoke"]  # any of: smoke, questions, review, fresh (kaggle/push.py sets this)
 
-INPUT = next(Path("/kaggle/input").glob("*mrl-teacher-input*"), Path("/kaggle/input"))
 WORK = Path("/kaggle/working")
 TMP = Path("/kaggle/tmp") if Path("/kaggle/tmp").exists() else Path("/tmp")
+
+
+def find_input() -> Path:
+    """The dataset folder: wherever Kaggle mounts it, it holds the chunk file."""
+    hits = sorted(Path("/kaggle/input").rglob("chunks_2025-12-31.jsonl"))
+    if not hits:
+        raise FileNotFoundError("chunks_2025-12-31.jsonl not under /kaggle/input")
+    return hits[0].parent
+
+
+def find_package(root: Path) -> Path:
+    """The folder to put on PYTHONPATH: it holds mrl/ (unzipped if the upload zipped src/)."""
+    for init in sorted(root.rglob("mrl/__init__.py")):
+        return init.parent.parent
+    for z in sorted(root.rglob("src*.zip")):
+        dest = TMP / "src"
+        shutil.unpack_archive(z, dest)
+        for init in sorted(dest.rglob("mrl/__init__.py")):
+            return init.parent.parent
+    raise FileNotFoundError("mrl package not in the dataset")
+
+
+INPUT = find_input()
 
 
 def sh(cmd: str) -> None:
@@ -53,10 +76,25 @@ def setup_llama() -> Path:
     for url in (LLAMA_URL, CUDART_URL):
         tar = fetch(url, TMP / url.rsplit("/", 1)[1])
         with tarfile.open(tar) as t:
-            t.extractall(root, filter="data")
+            try:
+                t.extractall(root, filter="data")
+            except TypeError:  # Python without extraction filters
+                t.extractall(root)  # noqa: S202 (release archive from ggml-org)
     server = next(root.rglob("llama-server"))
     server.chmod(0o755)
     return server
+
+
+def build_llama() -> Path:
+    """Fallback when the prebuilt server does not run on the T4 (sm_75) or its driver."""
+    src = TMP / "llama-src"
+    if not src.exists():
+        repo = "https://github.com/ggml-org/llama.cpp"
+        sh(f"git clone --depth 1 --branch {LLAMA_BUILD} {repo} {src}")
+    sh(f"cmake -S {src} -B {src}/build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75 "
+       "-DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release")  # fmt: skip
+    sh(f"cmake --build {src}/build --target llama-server -j {os.cpu_count()}")
+    return next((src / "build").rglob("llama-server"))
 
 
 def setup_model() -> Path:
@@ -92,6 +130,18 @@ def start_server(server: Path, model: Path) -> subprocess.Popen:
     raise TimeoutError("llama-server did not become ready")
 
 
+def check_machine() -> None:
+    """Stop early with a clear message when the session has no GPU or no internet."""
+    try:
+        urllib.request.urlopen("https://github.com", timeout=20)
+        print("internet ok", flush=True)
+    except OSError as e:
+        print("no internet:", e, flush=True)
+    if shutil.which("nvidia-smi") is None:
+        raise SystemExit("no GPU in this session (accelerator not granted)")
+    sh("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv")
+
+
 def resume() -> None:
     """Copy replies from an earlier run (attached under /kaggle/input) into the working dir."""
     for name in ("raw.jsonl", "reviewed.jsonl", "fresh_raw.jsonl"):
@@ -104,17 +154,29 @@ def resume() -> None:
 
 def main() -> None:
     resume()
-    sh("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv")
-    server = setup_llama()
+    check_machine()
+    print("input", INPUT, sorted(p.name for p in INPUT.iterdir()), flush=True)
+    package = find_package(INPUT)
     model = setup_model()
-    proc = start_server(server, model)
+    try:
+        proc = start_server(setup_llama(), model)
+    except RuntimeError:
+        print((WORK / "llama-server.log").read_text()[-3000:], flush=True)
+        print("prebuilt llama-server failed; building for sm_75", flush=True)
+        proc = start_server(build_llama(), model)
     gen = [sys.executable, "-m", "mrl.synth.generate", "--workers", str(SLOTS)]
-    env = dict(os.environ, PYTHONPATH=str(INPUT / "src"))
+    env = dict(os.environ, PYTHONPATH=str(package))
     snapshot = INPUT / "chunks_2025-12-31.jsonl"
     try:
-        if "smoke" in STAGES:
+        if "smoke" in STAGES:  # every stage on a few inputs: speed and drop rates
             run = [*gen, "--chunks", str(snapshot), "--out", str(WORK / "smoke.jsonl")]
             subprocess.run([*run, "--limit", "40"], env=env, check=True)
+            run = [*gen, "--stage", "review", "--chunks", str(snapshot)]
+            run += ["--raw", str(WORK / "smoke.jsonl"), "--out", str(WORK / "smoke_reviewed.jsonl")]
+            subprocess.run(run, env=env, check=True)
+            changed = INPUT / "changed_2025-12-31_2026-12-23.jsonl"
+            run = [*gen, "--stage", "fresh", "--chunks", str(changed), "--limit", "16"]
+            subprocess.run([*run, "--out", str(WORK / "smoke_fresh.jsonl")], env=env, check=True)
         if "questions" in STAGES:
             run = [*gen, "--chunks", str(snapshot), "--out", str(WORK / "raw.jsonl")]
             subprocess.run(run, env=env, check=True)
