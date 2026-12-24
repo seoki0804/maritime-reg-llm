@@ -100,3 +100,12 @@ def test_calibration_removes_a_letter_preference():
     assert accuracy(items, raw)["all"] == 0
     assert calibrate(logprobs) == [1, 2, 3]
     assert accuracy(items, calibrate(logprobs)) == {"all": 1.0, "korean_law": 1.0, "session_1": 1.0}
+
+
+def test_mcnemar_exact():
+    from mrl.exams.compare import mcnemar
+
+    assert mcnemar(0, 0) == 1.0
+    assert mcnemar(5, 5) == 1.0
+    # 10 discordant questions all one way: 2 * 0.5**10
+    assert abs(mcnemar(10, 0) - 2 / 1024) < 1e-12

@@ -47,6 +47,9 @@ retrieval:
   rerank_depth: 30
   # rebuild a dense collection even when it already holds every chunk
   rebuild: false
+  # the retriever for the later milestones, chosen on the 2025 exam dev set (docs/NOTES.md, M2):
+  # RRF of BM25 and BGE-M3, top 5 chunks, no reranker
+  default: {fuse: [bm25, bge-m3], rerank: false, k: 5}
 
 hydra:
   run:

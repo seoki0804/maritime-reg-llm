@@ -127,10 +127,10 @@ def main() -> None:
             with Path(f"data/index/chunks_{date}.jsonl").open(encoding="utf-8") as f:
                 text_of[date] = {c["id"]: c["text"] for c in map(json.loads, f)}
 
-    torch.cuda.reset_peak_memory_stats()
     model, tok = load_model(args.model, args.load_in_4bit)
     label_ids = [tok.encode(x, add_special_tokens=False)[0] for x in LABELS]
     for name in contexts:
+        torch.cuda.reset_peak_memory_stats()  # the peak of this context, weights included
 
         def articles_of(it, name=name):
             if name == "none":
