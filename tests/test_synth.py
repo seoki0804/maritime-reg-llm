@@ -58,6 +58,9 @@ def test_mcq_numbers_checked_on_the_correct_choice_only():
 def test_evidence_and_numbers():
     assert evidence_in("선원의 근로시간은  1일 8시간,\n1주 40시간으로 한다", TEXT)
     assert not evidence_in("", TEXT)
+    # pieces of the article joined by an ellipsis, each verbatim
+    assert evidence_in("① 선원의 근로시간은 1일 8시간 ... 1주간 16시간을 한도로", TEXT)
+    assert not evidence_in("① 선원의 근로시간은 1일 8시간 ... 1주간 20시간을 한도로", TEXT)
     assert numbers_in("1주 16시간", TEXT)
     assert not numbers_in("1주 52시간", TEXT)
 

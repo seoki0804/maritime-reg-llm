@@ -18,6 +18,7 @@ ARTICLE_NO = re.compile(r"제\s?\d+\s?조")
 CHANGE_HINT = re.compile(r"개정|바뀐|신규로|새로\s?(?:추가|생긴|신설)")
 BARE_LABEL = re.compile(r"^\(?[A-Da-d①-④1-4가-라]\)?[.)]?$")
 SPACE = re.compile(r"\s+")
+ELLIPSIS = re.compile(r"\.{2,}|…|⋯")
 
 
 def parse_items(raw: str) -> list[dict] | None:
@@ -38,17 +39,25 @@ def _norm(text: str) -> str:
     return SPACE.sub("", text.replace("**", ""))
 
 
-def evidence_in(evidence: str, source: str, min_ratio: float = 0.9) -> bool:
-    """The evidence is a (near-)verbatim span of the source article."""
-    ev, src = _norm(evidence), _norm(source)
-    if not ev:
-        return False
+def _span_in(ev: str, src: str, min_ratio: float) -> bool:
     if ev in src:
         return True
     match = SequenceMatcher(None, src, ev, autojunk=False).find_longest_match(
         0, len(src), 0, len(ev)
     )
     return match.size / len(ev) >= min_ratio
+
+
+def evidence_in(evidence: str, source: str, min_ratio: float = 0.9) -> bool:
+    """The evidence is a (near-)verbatim span of the source article, or several such spans
+    joined by an ellipsis ("① ... 다음 각 호와 같다. ... 3. ...")."""
+    ev, src = _norm(evidence), _norm(source)
+    if not ev:
+        return False
+    if _span_in(ev, src, min_ratio):
+        return True
+    parts = [p for p in ELLIPSIS.split(ev) if len(p) >= 8]
+    return len(parts) > 1 and all(_span_in(p, src, min_ratio) for p in parts)
 
 
 def numbers_in(text: str, source: str) -> bool:
