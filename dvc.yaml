@@ -67,3 +67,33 @@ stages:
           cache: false
       - reports/exams/law_sets.json:
           cache: false
+  synth:
+    # teacher replies come from the Kaggle run: python kaggle/push.py fetch -> data/synth
+    cmd: >-
+      python -m mrl.synth.assemble --chunks data/index/chunks_2025-12-31.jsonl
+      --raw data/synth/raw.jsonl --review data/synth/reviewed.jsonl --out data/qa
+      --stats reports/synth/stats.json
+      && python -m mrl.synth.assemble --fresh
+      --chunks data/corpus/changed_2025-12-31_2026-12-23.jsonl
+      --raw data/synth/fresh_raw.jsonl --out data/qa --stats reports/synth/stats.json
+      && python -m mrl.synth.decontam --qa data/qa --exams data/exams/questions_2025.jsonl
+    deps:
+      - src/mrl/synth/assemble.py
+      - src/mrl/synth/filters.py
+      - src/mrl/synth/decontam.py
+      - data/synth/raw.jsonl
+      - data/synth/reviewed.jsonl
+      - data/synth/fresh_raw.jsonl
+      - data/index/chunks_2025-12-31.jsonl
+      - data/corpus/changed_2025-12-31_2026-12-23.jsonl
+      - data/exams/questions_2025.jsonl
+    outs:
+      - data/qa:
+          cache: false
+    metrics:
+      - reports/synth/stats.json:
+          cache: false
+      - reports/synth/fresh_stats.json:
+          cache: false
+      - reports/synth/decontam.json:
+          cache: false

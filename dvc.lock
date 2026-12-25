@@ -146,3 +146,67 @@ stages:
       hash: md5
       md5: 660132eb104be2d97306cb6fd4ccf272
       size: 683
+  synth:
+    cmd: python -m mrl.synth.assemble --chunks 
+      data/index/chunks_2025-12-31.jsonl --raw data/synth/raw.jsonl --review 
+      data/synth/reviewed.jsonl --out data/qa --stats reports/synth/stats.json 
+      && python -m mrl.synth.assemble --fresh --chunks 
+      data/corpus/changed_2025-12-31_2026-12-23.jsonl --raw 
+      data/synth/fresh_raw.jsonl --out data/qa --stats reports/synth/stats.json 
+      && python -m mrl.synth.decontam --qa data/qa --exams 
+      data/exams/questions_2025.jsonl
+    deps:
+    - path: data/corpus/changed_2025-12-31_2026-12-23.jsonl
+      hash: md5
+      md5: 88f7da79e1ae7a8ba212eef0dcc0e8c8
+      size: 417498
+    - path: data/exams/questions_2025.jsonl
+      hash: md5
+      md5: b096f6af3f924be38a9f6b2aefd88267
+      size: 4254886
+    - path: data/index/chunks_2025-12-31.jsonl
+      hash: md5
+      md5: e1cd7d6ccb17cbd2c74a0e89e7ef93f0
+      size: 4118571
+    - path: data/synth/fresh_raw.jsonl
+      hash: md5
+      md5: 969c87253fae46f7c5685ec11e064783
+      size: 138417
+    - path: data/synth/raw.jsonl
+      hash: md5
+      md5: d12ac618960b344e8fd2c938ac1cb5da
+      size: 7610459
+    - path: data/synth/reviewed.jsonl
+      hash: md5
+      md5: bfba103375f9490a510f13883686252a
+      size: 1751998
+    - path: src/mrl/synth/assemble.py
+      hash: md5
+      md5: 5fc8a3df8eed0f805d66dd98c4c88ca4
+      size: 7585
+    - path: src/mrl/synth/decontam.py
+      hash: md5
+      md5: 4276aa9ad57f4f39e7d37723d70261e3
+      size: 3318
+    - path: src/mrl/synth/filters.py
+      hash: md5
+      md5: fcd98d829a0d5a339253a0dc576a4411
+      size: 4463
+    outs:
+    - path: data/qa
+      hash: md5
+      md5: 39af90247dad340211c06f9d88d9aea5.dir
+      size: 2944973
+      nfiles: 5
+    - path: reports/synth/decontam.json
+      hash: md5
+      md5: 73673fd16c3888f0cdcb67673a1192ab
+      size: 1275
+    - path: reports/synth/fresh_stats.json
+      hash: md5
+      md5: 9500fbc2c394934445aa62b989d223a9
+      size: 278
+    - path: reports/synth/stats.json
+      hash: md5
+      md5: 0380a946de610353d389addc644e84ae
+      size: 642

@@ -123,3 +123,15 @@ def test_review_shows_choices_for_mcq_only():
     assert "choices" not in short.split("[문제]")[1]
     mcq = dict(GOOD, type="mcq", choices=["8시간", "9시간", "10시간", "12시간"], answer_index=0)
     assert '"answer_index": 0' in review_messages(chunk, mcq)[1]["content"]
+
+
+def test_decontam_nearest():
+    import numpy as np
+
+    from mrl.synth.decontam import item_text, nearest
+
+    assert item_text(" 질문? ", ["가", "나"]) == "질문?\n가\n나"
+    assert item_text("질문?", None) == "질문?"
+    a = np.array([[1.0, 0.0], [0.6, 0.8]], dtype=np.float32)
+    b = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.float32)
+    assert np.allclose(nearest(a, b, block=1), [1.0, 0.8])

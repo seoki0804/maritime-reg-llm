@@ -1,0 +1,13 @@
+{
+ "articles_asked": 94,
+ "kept": 88,
+ "dropped": {
+  "change_hint_in_question": 11,
+  "number_not_in_article": 3,
+  "article_number_in_question": 48,
+  "deictic_question": 3,
+  "evidence_unchanged": 5,
+  "evidence_not_in_article": 28,
+  "unparsable_reply": 1
+ }
+}
