@@ -21,9 +21,11 @@ import json
 import re
 import time
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from pathlib import Path
 
-from mrl.exams.evaluate import LABELS, calibrate, last_logits, load_model, run_name
+from mrl.exams.evaluate import LABELS, calibrate, last_logits, load_model, run_name, use_adapter
+from mrl.router.labels import DOMAINS, vote
 from mrl.synth.filters import evidence_in
 from mrl.train.format import user_text
 
@@ -68,6 +70,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--adapter")
+    ap.add_argument("--experts", help="adapter directory with {domain}, one per domain")
+    ap.add_argument("--route", choices=["oracle", "vote"], default="oracle")
     ap.add_argument("--quant", choices=["nf4", "bf16"], default="nf4")
     ap.add_argument("--set", default="dev")
     ap.add_argument("--context", choices=["retrieved", "none"], default="retrieved")
@@ -97,7 +101,17 @@ def main() -> None:
     for c in chunks:
         article_text[c["ref"]] += c["text"] + "\n"
 
-    model, tok = load_model(args.model, args.quant == "nf4", args.adapter, double_quant=True)
+    experts = {d: args.experts.format(domain=d) for d in DOMAINS} if args.experts else None
+    model, tok = load_model(
+        args.model, args.quant == "nf4", args.adapter, double_quant=True, experts=experts
+    )
+    domain_of = {c["id"]: c["domain"] for c in chunks}
+
+    def adapter_of(it):
+        if args.route == "oracle":
+            return it["domain"]
+        return vote(it["retrieved"], domain_of)
+
     template_kwargs = {"enable_thinking": False} if "enable_thinking" in (
         tok.chat_template or ""
     ) else {}  # fmt: skip
@@ -112,7 +126,8 @@ def main() -> None:
             messages, tokenize=False, add_generation_prompt=True, **template_kwargs
         )
         ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids.to(model.device)
-        with torch.no_grad():
+        switch = use_adapter(model, adapter_of(it)) if experts else nullcontext()
+        with torch.no_grad(), switch:
             if it["type"] == "mcq":
                 logits = last_logits(model, ids).float()
                 mcq_logprobs.append(torch.log_softmax(logits[label_ids], dim=-1).tolist())
@@ -146,6 +161,8 @@ def main() -> None:
         "model": args.model,
         "quant": args.quant,
         "adapter": args.adapter,
+        "experts": args.experts,
+        "route": args.route if args.experts else None,
         "double_quant": True,
         "set": args.set,
         "context": args.context,

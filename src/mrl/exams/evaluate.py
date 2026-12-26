@@ -15,7 +15,10 @@ import argparse
 import json
 import time
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from pathlib import Path
+
+from mrl.router.labels import DOMAINS, exam_domain, vote
 
 LABELS = "ABCD"
 INSTRUCTION = (
@@ -32,8 +35,15 @@ def prompt(item: dict, articles: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-def load_model(name: str, four_bit: bool, adapter: str | None = None, double_quant: bool = False):
-    """The base model, 4-bit NF4 if asked, with a LoRA adapter on top if given. Adapters from
+def load_model(
+    name: str,
+    four_bit: bool,
+    adapter: str | None = None,
+    double_quant: bool = False,
+    experts: dict[str, str] | None = None,
+):
+    """The base model, 4-bit NF4 if asked, with LoRA adapters on top: ``adapter`` loads as
+    "main", and each of ``experts`` (domain -> directory) under its domain name. Adapters from
     mrl.train.sft were trained on a double-quantized base, so pass double_quant with them."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -51,11 +61,26 @@ def load_model(name: str, four_bit: bool, adapter: str | None = None, double_qua
             bnb_4bit_use_double_quant=double_quant,
         )
     model = AutoModelForCausalLM.from_pretrained(name, **kwargs)
-    if adapter:
+    adapters = ({"main": adapter} if adapter else {}) | (experts or {})
+    if adapters:
         from peft import PeftModel
 
-        model = PeftModel.from_pretrained(model, adapter)
+        (first, path), *rest = adapters.items()
+        model = PeftModel.from_pretrained(model, path, adapter_name=first)
+        for key, path in rest:
+            model.load_adapter(path, adapter_name=key)
+        model.set_adapter(first)
     return model.eval(), AutoTokenizer.from_pretrained(name)
+
+
+def use_adapter(model, name: str | None):
+    """Context for one forward pass with the named adapter, or with none (the base model)."""
+    if not hasattr(model, "set_adapter"):
+        return nullcontext()
+    if name is None:
+        return model.disable_adapter()
+    model.set_adapter(name)
+    return nullcontext()
 
 
 def accuracy(items: list[dict], picks: list[int]) -> dict:
@@ -94,8 +119,10 @@ def last_logits(model, ids, chunk: int = 0):
 
 
 def score(
-    model, tok, items, articles_of, label_ids, chunk: int = 0
+    model, tok, items, articles_of, label_ids, chunk: int = 0, adapter_of=None
 ) -> tuple[dict, list[list[float]]]:
+    """Letter log-probabilities for every item. ``adapter_of(item)`` names the adapter to use
+    (None: the base model); without it the loaded adapter, if any, serves every item."""
     import torch
 
     start = time.perf_counter()
@@ -107,7 +134,8 @@ def score(
         )
         ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids.to(model.device)
         tokens.append(ids.shape[1])
-        with torch.no_grad():
+        switch = use_adapter(model, adapter_of(it)) if adapter_of else nullcontext()
+        with torch.no_grad(), switch:
             logits = last_logits(model, ids, chunk).float()
         logprobs.append(torch.log_softmax(logits[label_ids], dim=-1).tolist())
     raw = [max(range(len(LABELS)), key=lp.__getitem__) for lp in logprobs]
@@ -126,7 +154,9 @@ def score(
 
 def run_name(row: dict) -> str:
     model = row["model"].split("/")[-1] + "-" + row["quant"]
-    if row.get("adapter"):
+    if row.get("experts"):
+        model += f"+experts.{row['route']}"
+    elif row.get("adapter"):
         model += "+" + Path(row["adapter"]).parent.name.split("__", 1)[-1].replace("__", ".")
     elif row.get("double_quant"):
         model += "-dq"
@@ -139,6 +169,11 @@ def main() -> None:
     ap.add_argument("--load-in-4bit", action="store_true")
     ap.add_argument("--adapter", help="LoRA adapter directory from mrl.train.sft")
     ap.add_argument("--double-quant", action="store_true", help="NF4 with double quantization")
+    ap.add_argument(
+        "--experts",
+        help="adapter directory with {domain}, one per domain; --adapter serves unrouted items",
+    )
+    ap.add_argument("--route", choices=["oracle", "vote"], default="oracle")
     ap.add_argument("--set", default="dev")
     ap.add_argument(
         "--context",
@@ -158,7 +193,7 @@ def main() -> None:
         items = [json.loads(line) for line in f][: args.limit]
     contexts = args.context.split(",")
     runs, text_of = {}, {}
-    if contexts != ["none"]:
+    if contexts != ["none"] or (args.experts and args.route == "vote"):
         with (data / f"ctx_{args.set}.jsonl").open(encoding="utf-8") as f:
             runs = {r["id"]: r["runs"] for r in map(json.loads, f)}
         if contexts == ["all"]:
@@ -167,8 +202,27 @@ def main() -> None:
             with Path(f"data/index/chunks_{date}.jsonl").open(encoding="utf-8") as f:
                 text_of[date] = {c["id"]: c["text"] for c in map(json.loads, f)}
 
-    double_quant = args.double_quant or bool(args.adapter)
-    model, tok = load_model(args.model, args.load_in_4bit, args.adapter, double_quant)
+    double_quant = args.double_quant or bool(args.adapter or args.experts)
+    experts = {d: args.experts.format(domain=d) for d in DOMAINS} if args.experts else None
+    model, tok = load_model(args.model, args.load_in_4bit, args.adapter, double_quant, experts)
+    adapter_of, routed = None, None
+    if experts:
+        fallback = "main" if args.adapter else None
+        if args.route == "oracle":
+            route = {it["id"]: exam_domain(it) or fallback for it in items}
+        else:
+            domain_of = {}
+            for date in {it["date"] for it in items}:
+                with Path(f"data/index/chunks_{date}.jsonl").open(encoding="utf-8") as f:
+                    domain_of[date] = {c["id"]: c["domain"] for c in map(json.loads, f)}
+            route = {
+                it["id"]: vote(runs[it["id"]]["bm25+bge-m3"], domain_of[it["date"]]) for it in items
+            }
+        routed = dict(sorted(Counter(str(v) for v in route.values()).items()))
+
+        def adapter_of(it):
+            return route[it["id"]]
+
     label_ids = [tok.encode(x, add_special_tokens=False)[0] for x in LABELS]
     for name in contexts:
         torch.cuda.reset_peak_memory_stats()  # the peak of this context, weights included
@@ -178,11 +232,16 @@ def main() -> None:
                 return []
             return [text_of[it["date"]][c] for c in runs[it["id"]][name][: args.k]]
 
-        result, logprobs = score(model, tok, items, articles_of, label_ids, args.prefill_chunk)
+        result, logprobs = score(
+            model, tok, items, articles_of, label_ids, args.prefill_chunk, adapter_of
+        )
         row = {
             "model": args.model,
             "quant": "nf4" if args.load_in_4bit else "bf16",
             "adapter": args.adapter,
+            "experts": args.experts,
+            "route": args.route if args.experts else None,
+            "routed": routed,
             "double_quant": double_quant,
             "set": args.set,
             "context": name,
