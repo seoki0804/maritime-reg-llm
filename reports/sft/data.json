@@ -1,0 +1,29 @@
+{
+  "date": "2025-12-31",
+  "retriever": [
+    "bm25",
+    "bge-m3"
+  ],
+  "qa_dir": "data/qa",
+  "data_dir": "data/sft",
+  "splits": [
+    "train",
+    "dev"
+  ],
+  "k": 5,
+  "depth": 50,
+  "raft_p": 0.8,
+  "seed": 0,
+  "sets": {
+    "train": {
+      "n": 2895,
+      "gold_article_in_top5": 0.959,
+      "context_has_gold": 0.796
+    },
+    "dev": {
+      "n": 168,
+      "gold_article_in_top5": 0.94,
+      "context_has_gold": 0.798
+    }
+  }
+}

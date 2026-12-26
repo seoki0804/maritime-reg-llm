@@ -51,6 +51,39 @@ retrieval:
   # RRF of BM25 and BGE-M3, top 5 chunks, no reranker
   default: {fuse: [bm25, bge-m3], rerank: false, k: 5}
 
+# fine-tuning examples (mrl.train.data): RAFT contexts from the default retriever
+sft:
+  qa_dir: data/qa
+  data_dir: data/sft
+  splits: [train, dev]
+  k: ${retrieval.default.k}
+  depth: 50
+  # share of training questions that see their source chunk; the rest see distractors only
+  raft_p: 0.8
+  seed: 0
+
+# LoRA fine-tuning (mrl.train.sft). The base was chosen on the exam dev set (docs/NOTES.md, M2).
+train:
+  base: kakaocorp/kanana-1.5-2.1b-instruct-2505
+  quant: 4bit
+  # null: the unified adapter on every domain; a domain name: that domain's expert
+  domain: null
+  # raft: retrieved articles as in mrl.train.data; none: the question alone
+  context: raft
+  lora: {r: 16, alpha: 32, dropout: 0.05, targets: all-linear}
+  max_length: 4096
+  epochs: 1
+  max_steps: -1
+  grad_accum: 8
+  lr: 2.0e-4
+  warmup_ratio: 0.03
+  logging_steps: 5
+  eval_steps: 100
+  save_steps: 50
+  seed: 0
+  experiment: m4-sft
+  output_dir: models
+
 hydra:
   run:
     dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
