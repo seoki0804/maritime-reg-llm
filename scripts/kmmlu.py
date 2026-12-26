@@ -27,6 +27,10 @@ def main() -> None:
     import lm_eval
     import torch
 
+    from mrl.compat import allow_explicit_head_dim, avoid_math_sdpa_for_gqa
+
+    allow_explicit_head_dim()  # Kanana-1.5-2.1B
+    avoid_math_sdpa_for_gqa()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
     if args.load_in_4bit:

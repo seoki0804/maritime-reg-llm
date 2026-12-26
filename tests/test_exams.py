@@ -109,3 +109,21 @@ def test_mcnemar_exact():
     assert mcnemar(5, 5) == 1.0
     # 10 discordant questions all one way: 2 * 0.5**10
     assert abs(mcnemar(10, 0) - 2 / 1024) < 1e-12
+
+
+def test_chunked_prefill_matches_full():
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    from mrl.exams.evaluate import last_logits
+
+    torch.manual_seed(0)
+    cfg = transformers.LlamaConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+        num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=256,
+    )  # fmt: skip
+    model = transformers.LlamaForCausalLM(cfg).eval()
+    ids = torch.randint(0, 64, (1, 50))
+    with torch.no_grad():
+        full = last_logits(model, ids)
+        chunked = last_logits(model, ids, chunk=16)
+    assert torch.allclose(full, chunked, atol=1e-4)

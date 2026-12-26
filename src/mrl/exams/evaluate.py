@@ -36,6 +36,10 @@ def load_model(name: str, four_bit: bool):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
+    from mrl.compat import allow_explicit_head_dim, avoid_math_sdpa_for_gqa
+
+    allow_explicit_head_dim()
+    avoid_math_sdpa_for_gqa()
     kwargs = {"dtype": torch.bfloat16, "device_map": "cuda"}
     if four_bit:
         kwargs["quantization_config"] = BitsAndBytesConfig(
@@ -62,7 +66,27 @@ def calibrate(logprobs: list[list[float]]) -> list[int]:
     return [max(range(len(LABELS)), key=lambda i: lp[i] - mean[i]) for lp in logprobs]
 
 
-def score(model, tok, items, articles_of, label_ids) -> tuple[dict, list[list[float]]]:
+def last_logits(model, ids, chunk: int = 0):
+    """Logits at the last position. With chunk > 0 a long prompt is fed in pieces through the
+    KV cache: the same computation, but attention memory grows with chunk x length instead of
+    length squared (full-attention models spill out of 4 GB past about 3,000 tokens)."""
+    if not chunk or ids.shape[1] <= chunk:
+        return model(input_ids=ids, logits_to_keep=1).logits[0, -1]
+    past = None
+    for start in range(0, ids.shape[1], chunk):
+        out = model(
+            input_ids=ids[:, start : start + chunk],
+            past_key_values=past,
+            use_cache=True,
+            logits_to_keep=1,
+        )
+        past = out.past_key_values
+    return out.logits[0, -1]
+
+
+def score(
+    model, tok, items, articles_of, label_ids, chunk: int = 0
+) -> tuple[dict, list[list[float]]]:
     import torch
 
     start = time.perf_counter()
@@ -75,7 +99,7 @@ def score(model, tok, items, articles_of, label_ids) -> tuple[dict, list[list[fl
         ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids.to(model.device)
         tokens.append(ids.shape[1])
         with torch.no_grad():
-            logits = model(input_ids=ids, logits_to_keep=1).logits[0, -1].float()
+            logits = last_logits(model, ids, chunk).float()
         logprobs.append(torch.log_softmax(logits[label_ids], dim=-1).tolist())
     raw = [max(range(len(LABELS)), key=lp.__getitem__) for lp in logprobs]
     calibrated = calibrate(logprobs)
@@ -107,6 +131,7 @@ def main() -> None:
         help="comma-separated: none and/or retriever names from ctx_<set>.jsonl; all = every one",
     )
     ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--prefill-chunk", type=int, default=0, help="feed long prompts in pieces")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--out", type=Path, default=Path("reports/exams/scores.jsonl"))
     args = ap.parse_args()
@@ -137,7 +162,7 @@ def main() -> None:
                 return []
             return [text_of[it["date"]][c] for c in runs[it["id"]][name][: args.k]]
 
-        result, logprobs = score(model, tok, items, articles_of, label_ids)
+        result, logprobs = score(model, tok, items, articles_of, label_ids, args.prefill_chunk)
         row = {
             "model": args.model,
             "quant": "nf4" if args.load_in_4bit else "bf16",
@@ -145,6 +170,7 @@ def main() -> None:
             "context": name,
             "k": args.k if name != "none" else 0,
             **result,
+            "prefill_chunk": args.prefill_chunk,
             "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
         }
         print(json.dumps(row, ensure_ascii=False), flush=True)

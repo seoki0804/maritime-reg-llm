@@ -18,6 +18,8 @@ from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, TrainerCallback
 from trl import SFTConfig, SFTTrainer
 
+from mrl.compat import allow_explicit_head_dim, avoid_math_sdpa_for_gqa
+
 
 class StepTimer(TrainerCallback):
     def __init__(self):
@@ -52,6 +54,8 @@ def main():
     ap.add_argument("--text", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
+    allow_explicit_head_dim()
+    gqa_fix = avoid_math_sdpa_for_gqa()
 
     tok = AutoTokenizer.from_pretrained(a.model)
     ids = tok(a.text.read_text(encoding="utf-8"))["input_ids"]
@@ -119,6 +123,7 @@ def main():
         "loss_first_last": [round(losses[0], 3), round(losses[-1], 3)],
         "gpu": torch.cuda.get_device_name(0),
         "linear_attn_kernels": _kernels(),
+        "sdpa_gqa_repeat_kv": gqa_fix,
     }
     print(json.dumps(res, ensure_ascii=False))
     if a.out:
