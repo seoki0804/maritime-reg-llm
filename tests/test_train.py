@@ -59,3 +59,17 @@ def test_fit_drops_low_ranked_articles_but_keeps_the_source():
     assert dropped == 1 and "c" * 100 in content and "b" * 100 not in content
     ex, dropped = fit(SHORT, articles, keep=-1, n_tokens=n_tokens, max_length=10)
     assert dropped == 3 and "[참고 조문]" not in ex["prompt"][0]["content"]
+
+
+def test_score_open():
+    from mrl.train.evaluate import cited, first_part, score_open, token_f1
+
+    out = '30 일\n\n근거: 「법」 제3조, 「법  시행령」 제12조 의 2\n"30일 이내에 신고하여야 한다."'
+    assert first_part(out) == "30 일"
+    assert cited(out) == {"「법」 제3조", "「법 시행령」 제12조의2"}
+    article = "「법」 제3조(신고) 선장은 30일 이내에 신고하여야 한다."
+    s = score_open(SHORT, out, article, tokenize=lambda x: x.split())
+    assert s == {"answer_hit": 1, "answer_f1": 0.0, "citation": 1, "quote": 1}
+    wrong = score_open(SHORT, "60일\n\n근거: 「법」 제4조", article, tokenize=str.split)
+    assert wrong["answer_hit"] == 0 and wrong["citation"] == 0 and wrong["quote"] == 0
+    assert token_f1(["a", "b"], ["a", "c"]) == 0.5

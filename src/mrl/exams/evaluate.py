@@ -32,7 +32,9 @@ def prompt(item: dict, articles: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-def load_model(name: str, four_bit: bool):
+def load_model(name: str, four_bit: bool, adapter: str | None = None, double_quant: bool = False):
+    """The base model, 4-bit NF4 if asked, with a LoRA adapter on top if given. Adapters from
+    mrl.train.sft were trained on a double-quantized base, so pass double_quant with them."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -43,10 +45,17 @@ def load_model(name: str, four_bit: bool):
     kwargs = {"dtype": torch.bfloat16, "device_map": "cuda"}
     if four_bit:
         kwargs["quantization_config"] = BitsAndBytesConfig(
-            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=double_quant,
         )
-    model = AutoModelForCausalLM.from_pretrained(name, **kwargs).eval()
-    return model, AutoTokenizer.from_pretrained(name)
+    model = AutoModelForCausalLM.from_pretrained(name, **kwargs)
+    if adapter:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, adapter)
+    return model.eval(), AutoTokenizer.from_pretrained(name)
 
 
 def accuracy(items: list[dict], picks: list[int]) -> dict:
@@ -116,14 +125,20 @@ def score(
 
 
 def run_name(row: dict) -> str:
-    model = row["model"].split("/")[-1]
-    return f"{model}-{row['quant']}__{row['context']}" + (f"-k{row['k']}" if row["k"] else "")
+    model = row["model"].split("/")[-1] + "-" + row["quant"]
+    if row.get("adapter"):
+        model += "+" + Path(row["adapter"]).parent.name.split("__", 1)[-1].replace("__", ".")
+    elif row.get("double_quant"):
+        model += "-dq"
+    return f"{model}__{row['context']}" + (f"-k{row['k']}" if row["k"] else "")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--load-in-4bit", action="store_true")
+    ap.add_argument("--adapter", help="LoRA adapter directory from mrl.train.sft")
+    ap.add_argument("--double-quant", action="store_true", help="NF4 with double quantization")
     ap.add_argument("--set", default="dev")
     ap.add_argument(
         "--context",
@@ -152,7 +167,8 @@ def main() -> None:
             with Path(f"data/index/chunks_{date}.jsonl").open(encoding="utf-8") as f:
                 text_of[date] = {c["id"]: c["text"] for c in map(json.loads, f)}
 
-    model, tok = load_model(args.model, args.load_in_4bit)
+    double_quant = args.double_quant or bool(args.adapter)
+    model, tok = load_model(args.model, args.load_in_4bit, args.adapter, double_quant)
     label_ids = [tok.encode(x, add_special_tokens=False)[0] for x in LABELS]
     for name in contexts:
         torch.cuda.reset_peak_memory_stats()  # the peak of this context, weights included
@@ -166,6 +182,8 @@ def main() -> None:
         row = {
             "model": args.model,
             "quant": "nf4" if args.load_in_4bit else "bf16",
+            "adapter": args.adapter,
+            "double_quant": double_quant,
             "set": args.set,
             "context": name,
             "k": args.k if name != "none" else 0,
