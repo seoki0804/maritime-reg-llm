@@ -3,8 +3,9 @@
 ``train.domain=null`` trains the unified adapter on every domain; a domain name trains that
 domain's expert on its questions only. One epoch each, so the five experts together take as
 many steps as the unified adapter. ``train.context=none`` drops the articles (closed-book
-fine-tuning, for comparison). Loss is on the answer only. Runs are logged to MLflow; a run
-that stops resumes from its last checkpoint.
+fine-tuning, for comparison); ``train.types=[short,scenario]`` keeps those item types only.
+Loss is on the answer only. Runs are logged to MLflow; a run that stops resumes from its last
+checkpoint.
 
     python -m mrl.train.sft                                  # unified, RAFT contexts
     python -m mrl.train.sft train.domain=navigation
@@ -35,7 +36,8 @@ def git_commit() -> str:
 
 def run_name(t: DictConfig) -> str:
     base = t.base.split("/")[-1].lower()
-    return f"{base}__{t.domain or 'unified'}__{t.context}__r{t.lora.r}"
+    name = f"{base}__{t.domain or 'unified'}__{t.context}__r{t.lora.r}"
+    return name + (f"__{'+'.join(t.types)}" if t.get("types") else "")
 
 
 def fit(item: dict, articles: list[str], keep: int, n_tokens, max_length: int):
@@ -60,6 +62,8 @@ def load_examples(path: Path, t: DictConfig, text_of: dict, n_tokens) -> tuple[l
         items = [json.loads(line) for line in f]
     if t.domain:
         items = [it for it in items if it["domain"] == t.domain]
+    if t.get("types"):
+        items = [it for it in items if it["type"] in t.types]
     rows, trimmed = [], 0
     for it in items:
         ids = it["context"] if t.context == "raft" else []

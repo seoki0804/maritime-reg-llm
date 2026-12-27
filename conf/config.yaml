@@ -70,6 +70,8 @@ train:
   domain: null
   # raft: retrieved articles as in mrl.train.data; none: the question alone
   context: raft
+  # null: every item type; a list (short, scenario, mcq) keeps those only
+  types: null
   lora: {r: 16, alpha: 32, dropout: 0.05, targets: all-linear}
   max_length: 4096
   epochs: 1
