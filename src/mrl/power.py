@@ -7,8 +7,8 @@ from contextlib import contextmanager
 @contextmanager
 def keep_awake():
     """Hold off idle sleep while the block runs (Windows only). A laptop that went to sleep
-    mid-run once failed to resume (project 1), and an evaluation without this slept for 18
-    hours on 2026-12-27. Closing the lid still follows the power plan."""
+    mid-run once failed to resume (project 1). Closing the lid or pressing the power button
+    still puts it to sleep: both stalls of 2026-12-27 were that ("Button or Lid")."""
     if os.name != "nt":
         yield
         return
