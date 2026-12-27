@@ -15,31 +15,14 @@ import json
 import os
 import subprocess
 import time
-from contextlib import contextmanager
 from pathlib import Path
 
 import hydra
 from omegaconf import DictConfig, OmegaConf
 
+from mrl.power import keep_awake
 from mrl.retrieval.search import read_chunks
 from mrl.train.format import example, source_chunk
-
-
-@contextmanager
-def keep_awake():
-    """Hold off idle sleep while training (Windows only). A laptop that went to sleep mid-run
-    once failed to resume and lost the run (project 1)."""
-    if os.name != "nt":
-        yield
-        return
-    import ctypes
-
-    es_continuous, es_system_required = 0x80000000, 0x00000001
-    ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | es_system_required)
-    try:
-        yield
-    finally:
-        ctypes.windll.kernel32.SetThreadExecutionState(es_continuous)
 
 
 def git_commit() -> str:

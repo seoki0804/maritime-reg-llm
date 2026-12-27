@@ -194,4 +194,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from mrl.power import keep_awake
+
+    with keep_awake():
+        main()
