@@ -69,7 +69,9 @@ def test_score_open():
     assert cited(out) == {"「법」 제3조", "「법 시행령」 제12조의2"}
     article = "「법」 제3조(신고) 선장은 30일 이내에 신고하여야 한다."
     s = score_open(SHORT, out, article, tokenize=lambda x: x.split())
-    assert s == {"answer_hit": 1, "answer_f1": 0.0, "citation": 1, "quote": 1}
+    assert s == {"answer_hit": 1, "answer_any": 1, "answer_f1": 0.0, "citation": 1, "quote": 1}
     wrong = score_open(SHORT, "60일\n\n근거: 「법」 제4조", article, tokenize=str.split)
     assert wrong["answer_hit"] == 0 and wrong["citation"] == 0 and wrong["quote"] == 0
+    late = score_open(SHORT, "설명...\n\n답: 30일", article, tokenize=str.split)
+    assert late["answer_hit"] == 0 and late["answer_any"] == 1
     assert token_f1(["a", "b"], ["a", "c"]) == 0.5

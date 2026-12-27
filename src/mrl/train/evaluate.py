@@ -5,7 +5,9 @@ probability, raw and batch-calibrated). Short and scenario items are answered gr
 scored on three things:
 
 - answer: the gold answer appears in the first paragraph of the output (spaces and
-  punctuation ignored), and the token F1 of Kiwi content morphemes against the gold answer
+  punctuation ignored), or anywhere in it (lenient: a base model that does not put the answer
+  first, or copies the article, still counts), and the token F1 of Kiwi content morphemes of
+  the first paragraph against the gold answer
 - citation: the gold article is among the articles the output cites (「법령」 제N조)
 - quote: the output quotes a sentence that is in the gold article
 
@@ -32,6 +34,7 @@ from mrl.train.format import user_text
 REF = re.compile(r"「([^」]+)」\s*(제\s?\d+\s?조(?:\s?의\s?\d+)?)")
 QUOTE = re.compile(r"[\"“]([^\"”]{8,})[\"”]")
 STRIP = re.compile(r"[\s\W_]+")
+OPEN_METRICS = ("answer_hit", "answer_any", "answer_f1", "citation", "quote")
 
 
 def norm_ref(law: str, number: str) -> str:
@@ -60,6 +63,7 @@ def score_open(item: dict, output: str, article_text: str, tokenize) -> dict:
     quotes = QUOTE.findall(output)
     return {
         "answer_hit": int(STRIP.sub("", item["answer"]) in STRIP.sub("", answer)),
+        "answer_any": int(STRIP.sub("", item["answer"]) in STRIP.sub("", output)),
         "answer_f1": token_f1(tokenize(answer), tokenize(item["answer"])),
         "citation": int(bool(gold_refs & cited(output))),
         "quote": int(any(evidence_in(q, article_text) for q in quotes)),
@@ -154,7 +158,7 @@ def main() -> None:
     hits_cal = [int(p == it["answer_index"]) for p, it in zip(cal, mcq_items, strict=True)]
     by_type = {
         t: {k: mean([p for p in preds if p["type"] == t], k)
-            for k in ("answer_hit", "answer_f1", "citation", "quote")}
+            for k in OPEN_METRICS}
         for t in ("short", "scenario")
     }  # fmt: skip
     row = {
@@ -168,7 +172,7 @@ def main() -> None:
         "context": args.context,
         "k": args.k if args.context != "none" else 0,
         "n": len(items),
-        "open": {k: mean(preds, k) for k in ("answer_hit", "answer_f1", "citation", "quote")},
+        "open": {k: mean(preds, k) for k in OPEN_METRICS},
         "by_type": by_type,
         "mcq": {
             "n": len(mcq_items),
