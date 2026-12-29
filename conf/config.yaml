@@ -86,6 +86,20 @@ train:
   experiment: m4-sft
   output_dir: models
 
+# domain routers and out-of-scope detection (mrl.router.compare)
+router:
+  out_dir: data/router
+  report: reports/router/compare.json
+  model_dir: models/router
+  depth: 50
+  vote_k: 3
+  tfidf: {ngram: [2, 4], min_df: 2}
+  # logistic-regression C grid, chosen by 5-fold cross-validation on train
+  cs: [0.1, 0.3, 1, 3, 10, 30, 100]
+  llm: {model: "${train.base}", four_bit: true, double_quant: true}
+  # out-of-scope threshold: keep this share of in-scope dev questions
+  keep_in_scope: 0.95
+
 hydra:
   run:
     dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}

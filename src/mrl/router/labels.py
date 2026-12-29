@@ -42,3 +42,26 @@ def vote(chunk_ids: list[str], domain_of: dict[str, str], k: int = 3) -> str:
     counts = Counter(top)
     best = max(counts.values())
     return next(d for d in top if counts[d] == best)
+
+
+LETTERS = "ABCDEF"
+DOMAIN_KO = {
+    "navigation": "항법",
+    "ship_safety": "선박안전",
+    "environment": "해양환경",
+    "seafarers": "선원",
+    "shipping_port": "해운항만",
+}
+
+
+def router_prompt(text: str, laws_file: str = "conf/laws.yaml") -> str:
+    domains = yaml.safe_load(Path(laws_file).read_text(encoding="utf-8"))["domains"]
+    laws = {d: list(v) for d, v in domains.items()}
+    laws["navigation"].append("국제해상충돌방지규칙")
+    lines = [f"{LETTERS[i]}. {DOMAIN_KO[d]}: {', '.join(laws[d])}" for i, d in enumerate(DOMAINS)]
+    lines.append("F. 해사 법령과 관계없는 질문")
+    return (
+        "다음 질문이 어느 분야의 해사 법령을 묻는지 고르고 기호(A, B, C, D, E, F)만 답하라.\n\n"
+        + "\n".join(lines)
+        + f"\n\n[질문]\n{text}"
+    )
