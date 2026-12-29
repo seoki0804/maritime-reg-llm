@@ -6,8 +6,8 @@ Every question is a dict with ``id``, ``set``, ``text`` (what the router sees) a
 - train: synthetic train questions, labeled with the domain of the article they came from.
 - synth_dev: synthetic dev questions, labeled the same way.
 - exam_dev: exam law questions of the dev sessions that mrl.router.labels.exam_domain labels.
-- oos_dev: exam questions of the dev sessions from subjects with no law in them (항해, 기관,
-  영어), out of scope. Exam questions are evaluated on, never trained on.
+- oos_dev, oos_test: exam questions from subjects with no law in them (항해, 기관, 영어) of the
+  dev and the test sessions, out of scope. Exam questions are evaluated on, never trained on.
 
 A question that names its law is routed by the name alone, and a user often does not know the
 law. ``masked`` copies replace law names (and the COLREG title) with a neutral word.
@@ -82,17 +82,21 @@ def load_sets(
         for it in _read(exam_dir / "law_dev.jsonl")
         if (label := exam_domain(it))
     ]
-    sets["oos_dev"] = [
-        {
-            "id": r["id"],
-            "set": "oos_dev",
-            "text": with_choices(r["stem"], r["choices"]),
-            "label": None,
-            "subject": r["subject"],
-        }
-        for r in _read(exam_dir / "questions_2025.jsonl")
-        if r["session"] in DEV_SESSIONS and r["subject"] in OOS_SUBJECTS and not r["has_figure"]
-    ]
+    exam = _read(exam_dir / "questions_2025.jsonl")
+    for name, dev in (("oos_dev", True), ("oos_test", False)):
+        sets[name] = [
+            {
+                "id": r["id"],
+                "set": name,
+                "text": with_choices(r["stem"], r["choices"]),
+                "label": None,
+                "subject": r["subject"],
+            }
+            for r in exam
+            if (r["session"] in DEV_SESSIONS) == dev
+            and r["subject"] in OOS_SUBJECTS
+            and not r["has_figure"]
+        ]
     for name in ("synth_dev", "exam_dev"):
         sets[f"{name}_masked"] = [
             {**q, "set": f"{name}_masked", "text": mask_laws(q["text"])} for q in sets[name]

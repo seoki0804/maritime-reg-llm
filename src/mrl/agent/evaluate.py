@@ -130,7 +130,7 @@ def main() -> None:
 
     with Path(f"data/qa/{args.set}.jsonl").open(encoding="utf-8") as f:
         items = [it for it in map(json.loads, f) if it["type"] != "mcq"][: args.limit]
-    oos = load_sets()[f"oos_{args.set}"]
+    oos = load_sets()["oos_dev" if args.set == "dev" else "oos_test"]
     oos = random.Random(0).sample(oos, min(args.oos_sample, len(oos)))[: args.limit]
 
     torch.cuda.reset_peak_memory_stats()

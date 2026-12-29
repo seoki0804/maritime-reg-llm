@@ -12,7 +12,8 @@ scored on three things:
 - quote: the output quotes a sentence that is in the gold article
 
 ``--context retrieved`` gives the plain top-k chunks of the default retriever (as served),
-``none`` the question alone.
+``none`` the question alone. Items of the amendment set carry the answer before the amendment
+(``old_answer``); ``old_hit`` is the share whose first paragraph gives it.
 
     python -m mrl.train.evaluate --model kakaocorp/kanana-1.5-2.1b-instruct-2505 \\
         --adapter models/kanana-1.5-2.1b-instruct-2505__unified__raft__r16/adapter
@@ -67,7 +68,11 @@ def score_open(item: dict, output: str, article_text: str, tokenize) -> dict:
         "answer_f1": token_f1(tokenize(answer), tokenize(item["answer"])),
         "citation": int(bool(gold_refs & cited(output))),
         "quote": int(any(evidence_in(q, article_text) for q in quotes)),
-    }
+    } | (
+        {"old_hit": int(STRIP.sub("", item["old_answer"]) in STRIP.sub("", answer))}
+        if item.get("old_answer")
+        else {}
+    )
 
 
 def main() -> None:
@@ -81,6 +86,8 @@ def main() -> None:
     ap.add_argument("--context", choices=["retrieved", "none"], default="retrieved")
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--date", default="2025-12-31", help="corpus the articles come from")
+    ap.add_argument("--data-dir", type=Path, default=Path("data/sft"), help="mrl.train.data output")
+    ap.add_argument("--score-date", help="corpus of the gold article text; default --date")
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--out", type=Path, default=Path("reports/sft/eval.jsonl"))
@@ -96,14 +103,16 @@ def main() -> None:
     def tokenize(text: str) -> list[str]:
         return [t.form for t in kiwi.tokenize(text) if t.tag.split("-")[0] in KEEP_TAGS]
 
-    with Path(f"data/sft/{args.set}.jsonl").open(encoding="utf-8") as f:
+    with (args.data_dir / f"{args.set}.jsonl").open(encoding="utf-8") as f:
         items = [json.loads(line) for line in f][: args.limit]
     with Path(f"data/index/chunks_{args.date}.jsonl").open(encoding="utf-8") as f:
         chunks = [json.loads(line) for line in f]
     text_of = {c["id"]: c["text"] for c in chunks}
     article_text = defaultdict(str)
-    for c in chunks:
-        article_text[c["ref"]] += c["text"] + "\n"
+    score_date = args.score_date or args.date
+    with Path(f"data/index/chunks_{score_date}.jsonl").open(encoding="utf-8") as f:
+        for c in map(json.loads, f):
+            article_text[c["ref"]] += c["text"] + "\n"
 
     experts = {d: args.experts.format(domain=d) for d in DOMAINS} if args.experts else None
     model, tok = load_model(
@@ -169,10 +178,12 @@ def main() -> None:
         "route": args.route if args.experts else None,
         "double_quant": True,
         "set": args.set,
-        "context": args.context,
+        "context": args.context + ("" if args.date == "2025-12-31" else f"@{args.date}"),
+        "score_date": score_date,
         "k": args.k if args.context != "none" else 0,
         "n": len(items),
         "open": {k: mean(preds, k) for k in OPEN_METRICS},
+        "old_hit": mean([p for p in preds if "old_hit" in p], "old_hit"),
         "by_type": by_type,
         "mcq": {
             "n": len(mcq_items),

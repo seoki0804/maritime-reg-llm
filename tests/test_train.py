@@ -75,3 +75,13 @@ def test_score_open():
     late = score_open(SHORT, "설명...\n\n답: 30일", article, tokenize=str.split)
     assert late["answer_hit"] == 0 and late["answer_any"] == 1
     assert token_f1(["a", "b"], ["a", "c"]) == 0.5
+
+
+def test_score_open_old_answer():
+    from mrl.train.evaluate import score_open
+
+    item = {**SHORT, "old_answer": "60일"}
+    article = "「법」 제3조(신고) 선장은 30일 이내에 신고하여야 한다."
+    stale = score_open(item, "60일\n\n근거: 「법」 제3조", article, tokenize=str.split)
+    assert stale["old_hit"] == 1 and stale["answer_hit"] == 0
+    assert "old_hit" not in score_open(SHORT, "30일", article, tokenize=str.split)

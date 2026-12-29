@@ -3,6 +3,7 @@ the question's exam day. The query is the question with its four choices. Writes
 ids per retriever to ``data/exams/ctx_<set>.jsonl`` for mrl.exams.evaluate.
 
     python -m mrl.exams.retrieve +set=dev
+    python -m mrl.exams.retrieve +set=test '+dense=[bge-m3]' +rerank=false
 """
 
 import gc
@@ -48,8 +49,11 @@ def main(cfg: DictConfig) -> None:
                             strict=True):  # fmt: skip
             runs[it["id"]]["bm25"] = [c for c, _ in hits]
 
+    # +dense=[bge-m3] keeps those dense models only, +rerank=false skips the reranker
+    dense = {k: v for k, v in rc.dense.items() if k in cfg.get("dense", list(rc.dense))}
+    rerank = cfg.get("rerank", True)
     client = QdrantClient(path=str(index_dir / "qdrant"))
-    for key, spec in rc.dense.items():
+    for key, spec in dense.items():
         spec = {"batch_size": rc.batch_size, **OmegaConf.to_container(spec)}
         enc = Dense(key, **spec, max_seq_length=rc.max_seq_length)
         for date, group in by_date.items():
@@ -62,14 +66,15 @@ def main(cfg: DictConfig) -> None:
         torch.cuda.empty_cache()
     client.close()
 
-    reranker = Reranker(rc.reranker, max_length=rc.max_seq_length)
+    reranker = Reranker(rc.reranker, max_length=rc.max_seq_length) if rerank else None
     for it in items:
         r = runs[it["id"]]
-        for key in rc.dense:
+        for key in dense:
             fused = [c for c, _ in rrf([r["bm25"], r[key]], k=rc.rrf_k, top=DEPTH)]
             r[f"bm25+{key}"] = fused
-            cands = [(c, text_of[it["date"]][c]) for c in fused[: rc.rerank_depth]]
-            r[f"bm25+{key}+rerank"] = [c for c, _ in reranker.rerank(query_text(it), cands)]
+            if reranker:
+                cands = [(c, text_of[it["date"]][c]) for c in fused[: rc.rerank_depth]]
+                r[f"bm25+{key}+rerank"] = [c for c, _ in reranker.rerank(query_text(it), cands)]
 
     out = root / "data" / "exams" / f"ctx_{name}.jsonl"
     with out.open("w", encoding="utf-8") as f:

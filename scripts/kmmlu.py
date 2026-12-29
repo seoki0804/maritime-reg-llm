@@ -3,6 +3,7 @@ per call. Appends a row to reports/baselines/kmmlu.jsonl.
 
     python scripts/kmmlu.py --model Qwen/Qwen3.5-0.8B
     python scripts/kmmlu.py --model Qwen/Qwen3.5-2B --load-in-4bit
+    python scripts/kmmlu.py --model <base> --load-in-4bit --adapter models/<run>/adapter
 """
 
 import argparse
@@ -20,6 +21,8 @@ def main() -> None:
     ap.add_argument("--batch-size", default="4")
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--load-in-4bit", action="store_true")
+    ap.add_argument("--adapter", help="LoRA adapter from mrl.train.sft (double-quantized base)")
+    ap.add_argument("--double-quant", action="store_true", help="NF4 with double quantization")
     ap.add_argument("--limit", type=int, help="first N questions only (smoke test)")
     ap.add_argument("--out", type=Path, default=Path("reports/baselines/kmmlu.jsonl"))
     args = ap.parse_args()
@@ -43,10 +46,15 @@ def main() -> None:
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_use_double_quant=args.double_quant or bool(args.adapter),
         )
         model = AutoModelForCausalLM.from_pretrained(
             args.model, quantization_config=quant, dtype=torch.bfloat16, device_map="cuda"
         )
+        if args.adapter:
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(model, args.adapter).eval()
         lm = HFLM(
             pretrained=model,
             tokenizer=AutoTokenizer.from_pretrained(args.model),
@@ -68,6 +76,8 @@ def main() -> None:
     row = {
         "model": args.model,
         "quant": "nf4" if args.load_in_4bit else args.dtype,
+        "adapter": args.adapter,
+        "double_quant": args.double_quant or bool(args.adapter),
         "task": TASK,
         "fewshot": args.fewshot,
         "n": res["n-samples"][TASK]["effective"],

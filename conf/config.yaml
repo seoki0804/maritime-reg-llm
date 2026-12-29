@@ -56,6 +56,8 @@ sft:
   qa_dir: data/qa
   data_dir: data/sft
   splits: [train, dev]
+  # corpus the chunks come from (test inputs: the date the questions are answered on)
+  date: ${corpus.train_snapshot}
   k: ${retrieval.default.k}
   depth: 50
   # share of training questions that see their source chunk; the rest see distractors only

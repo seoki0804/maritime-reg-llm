@@ -40,6 +40,8 @@ def raft_context(
     Distractors are the best-ranked chunks of other articles."""
     rng = random.Random(f"{seed}:raft:{item['id']}")
     gold = source_chunk(item)
+    if gold not in article_of:  # an article not in this corpus (added later)
+        return ranked[:k], False
     others = [c for c in ranked if article_of[c] != article_of[gold]]
     if rng.random() >= p:
         return others[:k], False
@@ -57,7 +59,7 @@ def main(cfg: DictConfig) -> None:
 
     root = Path(hydra.utils.get_original_cwd())
     rc, sc = cfg.retrieval, cfg.sft
-    date = cfg.corpus.train_snapshot
+    date = sc.date
     index_dir = root / rc.index_dir
     chunks = read_chunks(index_dir, date)
     article_of = {c["id"]: c["article_id"] for c in chunks}
@@ -94,7 +96,7 @@ def main(cfg: DictConfig) -> None:
             for it in rows:
                 r = ranked[it["id"]]
                 ctx, has_gold = raft_context(it, r, article_of, sc.k, sc.raft_p, sc.seed)
-                gold_article = article_of[source_chunk(it)]
+                gold_article = article_of.get(source_chunk(it))
                 found += gold_article in {article_of[c] for c in r[: sc.k]}
                 with_gold += has_gold
                 row = {**it, "retrieved": r[:KEEP], "context": ctx, "context_has_gold": has_gold}
@@ -104,7 +106,8 @@ def main(cfg: DictConfig) -> None:
             f"gold_article_in_top{sc.k}": round(found / len(rows), 3),
             "context_has_gold": round(with_gold / len(rows), 3),
         }
-    report = root / cfg.paths.reports / "sft" / "data.json"
+    tag = "" if list(sc.splits) == ["train", "dev"] else "_" + "+".join(sc.splits) + f"_{date}"
+    report = root / cfg.paths.reports / "sft" / f"data{tag}.json"
     report.parent.mkdir(parents=True, exist_ok=True)
     summary = {"date": date, "retriever": fuse, **OmegaConf.to_container(sc, resolve=True)}
     summary["sets"] = stats
