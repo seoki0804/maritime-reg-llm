@@ -135,3 +135,16 @@ def test_decontam_nearest():
     a = np.array([[1.0, 0.0], [0.6, 0.8]], dtype=np.float32)
     b = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.float32)
     assert np.allclose(nearest(a, b, block=1), [1.0, 0.8])
+
+
+def test_judge_messages_and_verdicts():
+    from mrl.judge import kappa, messages, parse_verdict
+
+    item = {"question": "기간은?", "answer": "30일", "evidence": "30일 이내에 신고한다."}
+    m = messages(item, "  30일입니다.\n")
+    assert m[0]["role"] == "system" and m[1]["content"].endswith("[응시자 답]\n30일입니다.")
+    assert parse_verdict('{"correct": true, "reason": "같다"}') is True
+    assert parse_verdict('앞말 {"correct": false, "reason": "다르다"') is False
+    assert parse_verdict('{"correct": "yes"}') is None
+    assert kappa([1, 0, 1, 0], [1, 0, 1, 0]) == 1.0
+    assert kappa([1, 1, 0, 0], [1, 0, 1, 0]) == 0.0

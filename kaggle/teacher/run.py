@@ -29,7 +29,7 @@ MODEL_REPO = "ggml-org/Qwen3.6-35B-A3B-GGUF"
 MODEL_FILE = "Qwen3.6-35B-A3B-Q4_K_M.gguf"
 SLOTS = 8  # parallel sequences in llama-server
 CTX_PER_SLOT = 4096
-STAGES = ["smoke"]  # any of: smoke, questions, review, fresh (kaggle/push.py sets this)
+STAGES = ["smoke"]  # any of: smoke, questions, review, fresh, judge (kaggle/push.py sets this)
 
 WORK = Path("/kaggle/working")
 TMP = Path("/kaggle/tmp") if Path("/kaggle/tmp").exists() else Path("/tmp")
@@ -167,7 +167,7 @@ def check_machine() -> None:
 
 def resume() -> None:
     """Copy replies from an earlier run (attached under /kaggle/input) into the working dir."""
-    for name in ("raw.jsonl", "reviewed.jsonl", "fresh_raw.jsonl"):
+    for name in ("raw.jsonl", "reviewed.jsonl", "fresh_raw.jsonl", "judged.jsonl"):
         dest = WORK / name
         prev = [p for p in Path("/kaggle/input").rglob(name) if INPUT not in p.parents]
         if prev and not dest.exists():
@@ -212,6 +212,10 @@ def main() -> None:
             changed = INPUT / "changed_2025-12-31_2026-12-23.jsonl"
             run = [*gen, "--stage", "fresh", "--chunks", str(changed)]
             subprocess.run([*run, "--out", str(WORK / "fresh_raw.jsonl")], env=env, check=True)
+        if "judge" in STAGES:  # verdicts on model answers (mrl.judge), temperature 0
+            run = [sys.executable, "-m", "mrl.judge", "judge", "--workers", str(SLOTS)]
+            run += ["--jobs", str(INPUT / "jobs.jsonl"), "--out", str(WORK / "judged.jsonl")]
+            subprocess.run(run, env=env, check=True)
     finally:
         proc.terminate()
 

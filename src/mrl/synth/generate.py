@@ -29,11 +29,18 @@ from mrl.synth.prompts import (
 )
 
 
-def chat(url: str, model: str, messages: list[dict], max_tokens: int, retries: int = 3) -> str:
+def chat(
+    url: str,
+    model: str,
+    messages: list[dict],
+    max_tokens: int,
+    retries: int = 3,
+    temperature: float = 0.7,
+) -> str:
     body = {
         "model": model,
         "messages": messages,
-        "temperature": 0.7,
+        "temperature": temperature,
         "top_p": 0.8,
         "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
@@ -59,7 +66,15 @@ def _read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def _run(jobs: dict[str, list[dict]], fn, out: Path, workers: int, max_tokens: int, args) -> None:
+def _run(
+    jobs: dict[str, list[dict]],
+    fn,
+    out: Path,
+    workers: int,
+    max_tokens: int,
+    args,
+    temperature: float = 0.7,
+) -> None:
     done = {r["key"] for r in _read_jsonl(out)}
     todo = {k: m for k, m in jobs.items() if k not in done}
     print(f"{len(done)} done, {len(todo)} to go")
@@ -67,7 +82,8 @@ def _run(jobs: dict[str, list[dict]], fn, out: Path, workers: int, max_tokens: i
     written = 0
     with out.open("a", encoding="utf-8") as f, ThreadPoolExecutor(workers) as pool:
         futures = {
-            pool.submit(chat, args.url, args.model, m, max_tokens): k for k, m in todo.items()
+            pool.submit(chat, args.url, args.model, m, max_tokens, 3, temperature): k
+            for k, m in todo.items()
         }
         for i, fut in enumerate(as_completed(futures), start=1):
             key = futures[fut]

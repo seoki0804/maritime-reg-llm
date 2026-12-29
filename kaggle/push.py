@@ -1,13 +1,16 @@
 """Build the private Kaggle dataset the teacher reads, push the teacher script as a private GPU
 script kernel (T4 x2), and fetch its output when it is done.
 
-The dataset holds only public-domain law text (chunks and changed articles) and this package's
-source. The token is read by the Kaggle CLI from ~/.kaggle/access_token.
+The dataset holds only public-domain law text (chunks and changed articles), this package's
+source and, for the judge stage, data/judge/jobs.jsonl (synthetic questions and model answers;
+no exam item). The token is read by the Kaggle CLI from ~/.kaggle/access_token.
 
     python kaggle/push.py push --stages smoke
     python kaggle/push.py push --stages questions,review,fresh --resume
     python kaggle/push.py status
     python kaggle/push.py fetch        # to data/synth/
+    python kaggle/push.py push --stages judge
+    python kaggle/push.py fetch --dest data/judge
 """
 
 import argparse
@@ -35,12 +38,15 @@ def api():
     return a, a.get_config_value("username")
 
 
-def build_dataset(user: str) -> Path:
+JUDGE_JOBS = ROOT / "data" / "judge" / "jobs.jsonl"
+
+
+def build_dataset(user: str, stages: list[str]) -> Path:
     out = BUILD / DATASET
     if out.exists():
         shutil.rmtree(out)
     (out / "src").mkdir(parents=True)
-    for f in INPUT_FILES:
+    for f in INPUT_FILES + ([JUDGE_JOBS] if "judge" in stages else []):
         shutil.copy2(f, out / f.name)
     shutil.copytree(
         ROOT / "src" / "mrl", out / "src" / "mrl", ignore=shutil.ignore_patterns("__pycache__")
@@ -81,6 +87,7 @@ def main() -> None:
     ap.add_argument("--stages", default="smoke")
     ap.add_argument("--resume", action="store_true", help="attach the last run's output")
     ap.add_argument("--keep-dataset", action="store_true", help="push the kernel only")
+    ap.add_argument("--dest", type=Path, default=ROOT / "data" / "synth", help="fetch target")
     args = ap.parse_args()
 
     a, user = api()
@@ -88,14 +95,14 @@ def main() -> None:
         print(a.kernels_status(f"{user}/{KERNEL}"))
         return
     if args.cmd == "fetch":
-        dest = ROOT / "data" / "synth"
+        dest = args.dest
         dest.mkdir(parents=True, exist_ok=True)
         a.kernels_output(f"{user}/{KERNEL}", str(dest), force=True)
         print("fetched to", dest)
         return
 
     if not args.keep_dataset:
-        folder = build_dataset(user)
+        folder = build_dataset(user, args.stages.split(","))
         try:
             a.dataset_status(f"{user}/{DATASET}")
             a.dataset_create_version(str(folder), "update", dir_mode="zip")
