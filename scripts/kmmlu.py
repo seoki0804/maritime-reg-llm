@@ -25,6 +25,7 @@ def main() -> None:
     ap.add_argument("--double-quant", action="store_true", help="NF4 with double quantization")
     ap.add_argument("--limit", type=int, help="first N questions only (smoke test)")
     ap.add_argument("--out", type=Path, default=Path("reports/baselines/kmmlu.jsonl"))
+    ap.add_argument("--per-item", type=Path, help="also write doc_id and acc per question (JSONL)")
     args = ap.parse_args()
 
     import lm_eval
@@ -71,8 +72,14 @@ def main() -> None:
         batch_size=args.batch_size,
         limit=args.limit,
         device="cuda",
+        log_samples=bool(args.per_item),
     )
     metrics = res["results"][TASK]
+    if args.per_item:
+        args.per_item.parent.mkdir(parents=True, exist_ok=True)
+        with args.per_item.open("w", encoding="utf-8") as f:
+            for s in sorted(res["samples"][TASK], key=lambda s: s["doc_id"]):
+                f.write(json.dumps({"doc_id": s["doc_id"], "acc": s["acc"]}) + "\n")
     row = {
         "model": args.model,
         "quant": "nf4" if args.load_in_4bit else args.dtype,

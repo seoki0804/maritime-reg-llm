@@ -9,10 +9,16 @@ laptop).
     python -m mrl.judge build                 # laptop: data/judge/jobs.jsonl from the M6 runs
     python -m mrl.judge judge --jobs jobs.jsonl --out judged.jsonl   # Kaggle, beside the server
     python -m mrl.judge score                 # laptop: reports/judge/scores.json
+    python -m mrl.judge sample                # laptop: data/judge/review.csv for a person to mark
+
+The review sheet is blind: it shows the question, reference, evidence and output, not the run or
+the verdict. Mark 사람 판정 with O or X; `score` then adds the judge's agreement with the person.
 """
 
 import argparse
+import csv
 import json
+import random
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -93,7 +99,45 @@ def kappa(a: list[int], b: list[int]) -> float:
     return (po - pe) / (1 - pe) if pe < 1 else 1.0
 
 
-def score(judged: Path, report: Path) -> None:
+REVIEW_COLUMNS = ("번호", "셋", "질문", "기준 답", "근거 문장", "응시자 답", "사람 판정", "메모")
+
+
+def sample(judged: Path, sheet: Path, n: int, seed: int) -> None:
+    """A random sample of judged answers as a blind CSV sheet; the keys go beside it."""
+    keys = sorted(r["key"] for r in _read(judged) if parse_verdict(r["reply"]) is not None)
+    keys = random.Random(seed).sample(keys, min(n, len(keys)))
+    outputs = {f"{s}|{run}|{i}": o for s, run, outs in runs() for i, o in outs.items()}
+    items = {s: {it["id"]: it for it in _read(Path("data/qa") / f"{s}.jsonl")} for s in SETS}
+    sheet.parent.mkdir(parents=True, exist_ok=True)
+    with sheet.open("w", encoding="utf-8-sig", newline="") as f:  # BOM so Excel reads UTF-8
+        w = csv.writer(f)
+        w.writerow(REVIEW_COLUMNS)
+        for no, key in enumerate(keys, 1):
+            s, _, item_id = key.split("|", 2)  # item ids may hold "|", run names do not
+            it = items[s][item_id]
+            w.writerow(
+                [no, s, it["question"], it["answer"], it["evidence"], outputs[key].strip(), "", ""]
+            )
+    sheet.with_suffix(".keys.json").write_text(
+        json.dumps(keys, ensure_ascii=False, indent=0), encoding="utf-8"
+    )
+    print(f"{len(keys)} answers to {sheet}")
+
+
+def human_marks(sheet: Path) -> dict[str, bool]:
+    """Key -> the person's verdict, for rows marked O or X."""
+    keys = json.loads(sheet.with_suffix(".keys.json").read_text(encoding="utf-8"))
+    with sheet.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    marks = {}
+    for row in rows:
+        mark = row["사람 판정"].strip().upper()
+        if mark in ("O", "X"):
+            marks[keys[int(row["번호"]) - 1]] = mark == "O"
+    return marks
+
+
+def score(judged: Path, report: Path, sheet: Path | None = None) -> None:
     verdict = {r["key"]: parse_verdict(r["reply"]) for r in _read(judged)}
     hit = {}
     for s in SETS:
@@ -126,6 +170,28 @@ def score(judged: Path, report: Path) -> None:
             row["agree_with_answer_hit"] = round(agree / len(a), 4)
             row["kappa"] = round(kappa(a, b), 4)
         rows[s][run] = row
+    marks = human_marks(sheet) if sheet and sheet.exists() else {}
+    if marks:
+        keys = sorted(marks)
+        person = [int(marks[k]) for k in keys]
+        judge_says = [int(bool(verdict[k])) for k in keys]
+        rows["human"] = {
+            "n": len(keys),
+            "correct": round(sum(person) / len(keys), 4),
+            "judge_agree": round(
+                sum(x == y for x, y in zip(person, judge_says, strict=True)) / len(keys), 4
+            ),
+            "judge_kappa": round(kappa(person, judge_says), 4),
+        }
+        with_hit = [k for k in keys if k in hit]
+        if with_hit:
+            a = [int(marks[k]) for k in with_hit]
+            b = [hit[k] for k in with_hit]
+            rows["human"]["answer_hit_n"] = len(with_hit)
+            rows["human"]["answer_hit_agree"] = round(
+                sum(x == y for x, y in zip(a, b, strict=True)) / len(a), 4
+            )
+            rows["human"]["answer_hit_kappa"] = round(kappa(a, b), 4)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(rows, ensure_ascii=False, indent=1))
@@ -133,10 +199,13 @@ def score(judged: Path, report: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build", "judge", "score"])
+    ap.add_argument("cmd", choices=["build", "judge", "score", "sample"])
     ap.add_argument("--jobs", type=Path, default=Path("data/judge/jobs.jsonl"))
     ap.add_argument("--out", type=Path, default=Path("data/judge/judged.jsonl"))
     ap.add_argument("--report", type=Path, default=Path("reports/judge/scores.json"))
+    ap.add_argument("--sheet", type=Path, default=Path("data/judge/review.csv"))
+    ap.add_argument("--n", type=int, default=100)
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--url", default="http://127.0.0.1:8080/v1")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
@@ -144,8 +213,10 @@ def main() -> None:
         build(args.jobs)
     elif args.cmd == "judge":
         judge(args.jobs, args.out, args.url, args.workers)
+    elif args.cmd == "sample":
+        sample(args.out, args.sheet, args.n, args.seed)
     else:
-        score(args.out, args.report)
+        score(args.out, args.report, args.sheet)
 
 
 if __name__ == "__main__":

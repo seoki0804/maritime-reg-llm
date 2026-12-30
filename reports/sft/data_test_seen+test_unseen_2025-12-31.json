@@ -1,0 +1,29 @@
+{
+  "date": "2025-12-31",
+  "retriever": [
+    "bm25",
+    "bge-m3"
+  ],
+  "qa_dir": "data/qa",
+  "data_dir": "data/sft",
+  "splits": [
+    "test_seen",
+    "test_unseen"
+  ],
+  "k": 5,
+  "depth": 50,
+  "raft_p": 0.8,
+  "seed": 0,
+  "sets": {
+    "test_seen": {
+      "n": 87,
+      "gold_article_in_top5": 0.989,
+      "context_has_gold": 0.782
+    },
+    "test_unseen": {
+      "n": 352,
+      "gold_article_in_top5": 0.966,
+      "context_has_gold": 0.812
+    }
+  }
+}

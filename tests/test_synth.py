@@ -148,3 +148,19 @@ def test_judge_messages_and_verdicts():
     assert parse_verdict('{"correct": "yes"}') is None
     assert kappa([1, 0, 1, 0], [1, 0, 1, 0]) == 1.0
     assert kappa([1, 1, 0, 0], [1, 0, 1, 0]) == 0.0
+
+
+def test_human_marks(tmp_path):
+    import csv
+
+    from mrl.judge import REVIEW_COLUMNS, human_marks
+
+    sheet = tmp_path / "review.csv"
+    keys = ["fresh|run|a:제1조|1", "test_seen|agent|b", "test_unseen|run|c"]
+    sheet.with_suffix(".keys.json").write_text(json.dumps(keys), encoding="utf-8")
+    with sheet.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(REVIEW_COLUMNS)
+        for no, mark in enumerate(["o", " X ", ""], 1):
+            w.writerow([no, "", "", "", "", "", mark, ""])
+    assert human_marks(sheet) == {keys[0]: True, keys[1]: False}
