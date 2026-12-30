@@ -1,0 +1,112 @@
+{
+ "test_seen": {
+  "kanana-1.5-2.1b-instruct-2505-nf4+experts.vote__retrieved-k5": {
+   "n": 87,
+   "judged": 87,
+   "unparsed": 0,
+   "correct": 0.931,
+   "answer_hit": 0.7126,
+   "agree_with_answer_hit": 0.7816,
+   "kappa": 0.3104
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4+unified.raft.r16__retrieved-k5": {
+   "n": 87,
+   "judged": 87,
+   "unparsed": 0,
+   "correct": 0.9425,
+   "answer_hit": 0.7816,
+   "agree_with_answer_hit": 0.8391,
+   "kappa": 0.3583
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4-dq__retrieved-k5": {
+   "n": 87,
+   "judged": 87,
+   "unparsed": 0,
+   "correct": 0.7471,
+   "answer_hit": 0.6207,
+   "agree_with_answer_hit": 0.5977,
+   "kappa": 0.0864
+  },
+  "agent": {
+   "n": 87,
+   "judged": 77,
+   "unparsed": 0,
+   "correct": 0.8621,
+   "correct_of_answered": 0.974
+  }
+ },
+ "test_unseen": {
+  "kanana-1.5-2.1b-instruct-2505-nf4+experts.vote__retrieved-k5": {
+   "n": 233,
+   "judged": 233,
+   "unparsed": 0,
+   "correct": 0.9099,
+   "answer_hit": 0.6953,
+   "agree_with_answer_hit": 0.7682,
+   "kappa": 0.3182
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4+unified.raft.r16__retrieved-k5": {
+   "n": 233,
+   "judged": 233,
+   "unparsed": 0,
+   "correct": 0.9528,
+   "answer_hit": 0.7554,
+   "agree_with_answer_hit": 0.794,
+   "kappa": 0.2334
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4-dq__retrieved-k5": {
+   "n": 233,
+   "judged": 233,
+   "unparsed": 0,
+   "correct": 0.7296,
+   "answer_hit": 0.4764,
+   "agree_with_answer_hit": 0.6352,
+   "kappa": 0.2859
+  },
+  "agent": {
+   "n": 233,
+   "judged": 209,
+   "unparsed": 0,
+   "correct": 0.8755,
+   "correct_of_answered": 0.9761
+  }
+ },
+ "fresh": {
+  "kanana-1.5-2.1b-instruct-2505-nf4+unified.raft.r16__none@2026-12-23": {
+   "n": 88,
+   "judged": 88,
+   "unparsed": 0,
+   "correct": 0.1136,
+   "answer_hit": 0.0568,
+   "agree_with_answer_hit": 0.9432,
+   "kappa": 0.6393
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4+unified.raft.r16__retrieved-k5": {
+   "n": 88,
+   "judged": 88,
+   "unparsed": 0,
+   "correct": 0.3636,
+   "answer_hit": 0.1932,
+   "agree_with_answer_hit": 0.8295,
+   "kappa": 0.5906
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4+unified.raft.r16__retrieved@2026-12-23-k5": {
+   "n": 88,
+   "judged": 88,
+   "unparsed": 0,
+   "correct": 0.7841,
+   "answer_hit": 0.5227,
+   "agree_with_answer_hit": 0.7386,
+   "kappa": 0.4634
+  },
+  "kanana-1.5-2.1b-instruct-2505-nf4-dq__retrieved@2026-12-23-k5": {
+   "n": 88,
+   "judged": 88,
+   "unparsed": 0,
+   "correct": 0.4886,
+   "answer_hit": 0.3295,
+   "agree_with_answer_hit": 0.7045,
+   "kappa": 0.4045
+  }
+ }
+}
