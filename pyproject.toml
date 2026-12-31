@@ -1,8 +1,9 @@
 [project]
 name = "maritime-reg-llm"
 version = "0.1.0"
-description = "Question answering over Korean maritime law: domain LoRA experts, a learned router and article-level retrieval"
+description = "Korean maritime law QA that answers from the articles in force on a given date (Kanana 2.1B QLoRA, article retrieval, LangGraph, vLLM)"
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"
 # Core: corpus building, parsing and scoring. Runs without a GPU (used by CI).
 dependencies = [
