@@ -108,5 +108,14 @@
    "agree_with_answer_hit": 0.7045,
    "kappa": 0.4045
   }
+ },
+ "human": {
+  "n": 100,
+  "correct": 0.83,
+  "judge_agree": 1.0,
+  "judge_kappa": 1.0,
+  "answer_hit_n": 87,
+  "answer_hit_agree": 0.7241,
+  "answer_hit_kappa": 0.4283
  }
 }
