@@ -1,0 +1,544 @@
+{
+ "health": {
+  "corpus_dates": [
+   "2025-03-01",
+   "2025-05-24",
+   "2025-08-23",
+   "2025-11-15",
+   "2025-12-31",
+   "2026-12-23"
+  ],
+  "model": "unified",
+  "vllm_models": [
+   "kanana",
+   "unified",
+   "navigation",
+   "ship_safety",
+   "environment",
+   "seafarers",
+   "shipping_port"
+  ]
+ },
+ "cases": [
+  {
+   "name": "in_scope",
+   "question": "어선이 어선 외의 목적으로 사용하게 된 경우, 어선의 소유자는 몇 일 이내에 등록의 말소를 신청해야 하는가?",
+   "expect": "30일",
+   "http": 200,
+   "reply": {
+    "status": "answered",
+    "answer": "30일 이내\n\n근거: 「어선법」 제19조\n\"제13조제1항에 따른 등록을 한 어선이 다음 각 호의 어느 하나에 해당하는 경우 그 어선의 소유자는 30일 이내에 해양수산부령으로 정하는 바에 따라 등록의 말소를 신청하여야 한다. 1. 어선 외의 목적으로 사용하게 된 경우\"",
+    "citations": [
+     "「어선법」 제19조"
+    ],
+    "domain": "ship_safety",
+    "in_scope": 0.7681,
+    "verdict": "ok",
+    "attempts": 1,
+    "corpus_date": "2026-12-23",
+    "model": "unified",
+    "seconds": 6.06,
+    "trace_id": "tr-d2c09ad859e32114bf038ba933dc9d98"
+   },
+   "spans": [
+    {
+     "name": "ask",
+     "type": "AGENT",
+     "ms": 5756
+    },
+    {
+     "name": "LangGraph",
+     "type": "CHAIN",
+     "ms": 5726
+    },
+    {
+     "name": "vote",
+     "type": "CHAIN",
+     "ms": 2485
+    },
+    {
+     "name": "route",
+     "type": "CHAIN",
+     "ms": 2490
+    },
+    {
+     "name": "after_route",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 668
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 668
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 2548
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 2550
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 2
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    }
+   ],
+   "expect_found": true
+  },
+  {
+   "name": "out_of_scope",
+   "question": "부산에서 돼지국밥 맛있게 끓이는 방법 알려줘",
+   "expect": null,
+   "http": 200,
+   "reply": {
+    "status": "out_of_scope",
+    "answer": "해사 법규 범위 밖의 질문이라 답하지 않습니다.",
+    "citations": [],
+    "domain": "navigation",
+    "in_scope": 0.3918,
+    "verdict": null,
+    "attempts": 0,
+    "corpus_date": "2026-12-23",
+    "model": "unified",
+    "seconds": 0.22,
+    "trace_id": "tr-afd409dea362e360145a5ed699419fe8"
+   },
+   "spans": [
+    {
+     "name": "ask",
+     "type": "AGENT",
+     "ms": 220
+    },
+    {
+     "name": "LangGraph",
+     "type": "CHAIN",
+     "ms": 215
+    },
+    {
+     "name": "vote",
+     "type": "CHAIN",
+     "ms": 205
+    },
+    {
+     "name": "route",
+     "type": "CHAIN",
+     "ms": 208
+    },
+    {
+     "name": "after_route",
+     "type": "CHAIN",
+     "ms": 1
+    },
+    {
+     "name": "decline",
+     "type": "CHAIN",
+     "ms": 2
+    }
+   ],
+   "expect_found": null
+  },
+  {
+   "name": "amendment_old",
+   "date": "2025-12-31",
+   "question": "제1항 각 호 중 어느 하나의 자격을 갖춘 후 해당 분야에서 2년 이상 5년 미만 근무한 경력이 없는 경우, 위험물검사원으로서 마쳐야 하는 실무수습 기간은 최소 몇 달 이상인가?",
+   "expect": "6개월",
+   "http": 200,
+   "reply": {
+    "status": "no_grounds",
+    "answer": "검색한 조문에서 근거를 찾지 못해 답하지 않습니다.",
+    "citations": [],
+    "domain": "ship_safety",
+    "in_scope": 0.7869,
+    "verdict": "bad_quote",
+    "attempts": 2,
+    "corpus_date": "2025-12-31",
+    "model": "unified",
+    "seconds": 6.55,
+    "trace_id": "tr-98564b43172027e274a3d95d43d3a4c4"
+   },
+   "spans": [
+    {
+     "name": "ask",
+     "type": "AGENT",
+     "ms": 6553
+    },
+    {
+     "name": "LangGraph",
+     "type": "CHAIN",
+     "ms": 6553
+    },
+    {
+     "name": "vote",
+     "type": "CHAIN",
+     "ms": 463
+    },
+    {
+     "name": "route",
+     "type": "CHAIN",
+     "ms": 463
+    },
+    {
+     "name": "after_route",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 379
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 379
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 3253
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 3253
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 2
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 357
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 358
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 2080
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 2084
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 4
+    },
+    {
+     "name": "no_grounds",
+     "type": "CHAIN",
+     "ms": 1
+    }
+   ],
+   "expect_found": false
+  },
+  {
+   "name": "amendment_new",
+   "date": "2026-12-23",
+   "question": "제1항 각 호 중 어느 하나의 자격을 갖춘 후 해당 분야에서 2년 이상 5년 미만 근무한 경력이 없는 경우, 위험물검사원으로서 마쳐야 하는 실무수습 기간은 최소 몇 달 이상인가?",
+   "expect": "3개월",
+   "http": 200,
+   "reply": {
+    "status": "no_grounds",
+    "answer": "검색한 조문에서 근거를 찾지 못해 답하지 않습니다.",
+    "citations": [],
+    "domain": "ship_safety",
+    "in_scope": 0.7837,
+    "verdict": "bad_quote",
+    "attempts": 2,
+    "corpus_date": "2026-12-23",
+    "model": "unified",
+    "seconds": 6.05,
+    "trace_id": "tr-9b9150ea8f68c72afd2ae7a1dc6627be"
+   },
+   "spans": [
+    {
+     "name": "ask",
+     "type": "AGENT",
+     "ms": 6052
+    },
+    {
+     "name": "vote",
+     "type": "CHAIN",
+     "ms": 272
+    },
+    {
+     "name": "route",
+     "type": "CHAIN",
+     "ms": 272
+    },
+    {
+     "name": "LangGraph",
+     "type": "CHAIN",
+     "ms": 6052
+    },
+    {
+     "name": "after_route",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 227
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 227
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 3109
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 3109
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 314
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 314
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 2112
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 2112
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "no_grounds",
+     "type": "CHAIN",
+     "ms": 0
+    }
+   ],
+   "expect_found": false
+  },
+  {
+   "name": "amendment2_old",
+   "date": "2025-12-31",
+   "question": "형식승인대상외 자재·약제에 대한 성능인증을 받으려는 자는 누구에게 신청서를 제출하여야 하는가?",
+   "expect": "해양경찰청장",
+   "http": 200,
+   "reply": {
+    "status": "answered",
+    "answer": "해양경찰청장\n\n근거: 「해양환경관리법 시행규칙」 제72조의2\n\"법 제110조의2제1항에 따라 형식승인대상외 자재ㆍ약제에 대하여 성능인증을 받으려는 자는 별지 제58호의2서식의 형식승인대상외 자재ㆍ약제 성능인증신청서에 다음 각 호의 서류를 첨부하여 해양경찰청장에게 제출하여야 한다.\"",
+    "citations": [
+     "「해양환경관리법 시행규칙」 제72조의2"
+    ],
+    "domain": "environment",
+    "in_scope": 0.7733,
+    "verdict": "ok",
+    "attempts": 1,
+    "corpus_date": "2025-12-31",
+    "model": "unified",
+    "seconds": 2.81,
+    "trace_id": "tr-a6fdbf1709abfb4783dab7848de194fd"
+   },
+   "spans": [
+    {
+     "name": "ask",
+     "type": "AGENT",
+     "ms": 2811
+    },
+    {
+     "name": "LangGraph",
+     "type": "CHAIN",
+     "ms": 2808
+    },
+    {
+     "name": "vote",
+     "type": "CHAIN",
+     "ms": 253
+    },
+    {
+     "name": "route",
+     "type": "CHAIN",
+     "ms": 253
+    },
+    {
+     "name": "after_route",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 196
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 193
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 2351
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 2346
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 5
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    }
+   ],
+   "expect_found": true
+  },
+  {
+   "name": "amendment2_new",
+   "question": "형식승인대상외 자재·약제에 대한 성능인증을 받으려는 자는 누구에게 신청서를 제출하여야 하는가?",
+   "expect": "해양경찰연구센터장",
+   "http": 200,
+   "reply": {
+    "status": "answered",
+    "answer": "해양경찰연구센터장\n\n근거: 「해양환경관리법 시행규칙」 제72조의2\n\"법 제110조의2제1항에 따라 형식승인대상외 자재ㆍ약제에 대하여 성능인증을 받으려는 자는 별지 제58호의2서식의 형식승인대상외 자재ㆍ약제 성능인증신청서에 다음 각 호의 서류를 첨부하여 해양경찰연구센터장에게 제출하여야 한다.\"",
+    "citations": [
+     "「해양환경관리법 시행규칙」 제72조의2"
+    ],
+    "domain": "environment",
+    "in_scope": 0.768,
+    "verdict": "ok",
+    "attempts": 1,
+    "corpus_date": "2026-12-23",
+    "model": "unified",
+    "seconds": 2.78,
+    "trace_id": "tr-dc14c09c4272ecccab9ed2948cc93b54"
+   },
+   "spans": [
+    {
+     "name": "ask",
+     "type": "AGENT",
+     "ms": 2779
+    },
+    {
+     "name": "LangGraph",
+     "type": "CHAIN",
+     "ms": 2779
+    },
+    {
+     "name": "route",
+     "type": "CHAIN",
+     "ms": 195
+    },
+    {
+     "name": "vote",
+     "type": "CHAIN",
+     "ms": 188
+    },
+    {
+     "name": "after_route",
+     "type": "CHAIN",
+     "ms": 0
+    },
+    {
+     "name": "search",
+     "type": "RETRIEVER",
+     "ms": 205
+    },
+    {
+     "name": "retrieve",
+     "type": "CHAIN",
+     "ms": 205
+    },
+    {
+     "name": "generate",
+     "type": "LLM",
+     "ms": 2361
+    },
+    {
+     "name": "answer",
+     "type": "CHAIN",
+     "ms": 2367
+    },
+    {
+     "name": "verify",
+     "type": "CHAIN",
+     "ms": 5
+    },
+    {
+     "name": "after_verify",
+     "type": "CHAIN",
+     "ms": 0
+    }
+   ],
+   "expect_found": true
+  }
+ ],
+ "bad_date": {
+  "http": 422,
+  "detail": "no corpus on or before 1999-01-01; the first is 2025-03-01"
+ }
+}

@@ -63,8 +63,8 @@ class Dense:
         self.name = key
         self.query_prompt = query_prompt
         self.batch_size = batch_size
-        fp16 = {"dtype": torch.float16}
-        self.model = SentenceTransformer(model, device=device, model_kwargs=fp16)
+        dtype = {"dtype": torch.float16 if device.startswith("cuda") else torch.float32}
+        self.model = SentenceTransformer(model, device=device, model_kwargs=dtype)
         self.model.max_seq_length = max_seq_length
 
     def encode(self, texts: list[str], query: bool = False):

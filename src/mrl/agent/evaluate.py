@@ -22,9 +22,20 @@ from mrl.router.labels import vote
 
 
 class Retriever:
-    """BM25 and BGE-M3 fused with RRF over one date's corpus, optionally within a domain."""
+    """BM25 and BGE-M3 fused with RRF over one date's corpus, optionally within a domain.
+    Retrievers of several dates can share one BGE-M3 model (``dense``) and one Qdrant client
+    (``client``: a local Qdrant folder takes one client per process)."""
 
-    def __init__(self, date: str, cfg: dict, k: int = 5, depth: int = 50):
+    def __init__(
+        self,
+        date: str,
+        cfg: dict,
+        k: int = 5,
+        depth: int = 50,
+        dense=None,
+        client=None,
+        device: str = "cuda",
+    ):
         from qdrant_client import QdrantClient
 
         from mrl.retrieval.search import BM25, Dense, collection_name, read_chunks
@@ -35,8 +46,10 @@ class Retriever:
         self.domain_of = {c["id"]: c["domain"] for c in self.chunks}
         self.bm25 = BM25(self.chunks, **rc["bm25"])
         spec = {"batch_size": rc["batch_size"], **rc["dense"]["bge-m3"]}
-        self.dense = Dense("bge-m3", **spec, max_seq_length=rc["max_seq_length"])
-        self.client = QdrantClient(path=str(index_dir / "qdrant"))
+        self.dense = dense or Dense(
+            "bge-m3", **spec, max_seq_length=rc["max_seq_length"], device=device
+        )
+        self.client = client or QdrantClient(path=str(index_dir / "qdrant"))
         self.collection = collection_name("bge-m3", date)
         self.k, self.depth, self.rrf_k = k, depth, rc["rrf_k"]
 

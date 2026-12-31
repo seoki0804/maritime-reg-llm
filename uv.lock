@@ -1903,6 +1903,7 @@ ml = [
     { name = "bm25s" },
     { name = "datasets" },
     { name = "dvc" },
+    { name = "fastapi" },
     { name = "kaggle" },
     { name = "kiwipiepy" },
     { name = "langgraph" },
@@ -1917,6 +1918,7 @@ ml = [
     { name = "transformers" },
     { name = "triton-windows", marker = "sys_platform == 'win32'" },
     { name = "trl" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
@@ -1939,6 +1941,7 @@ ml = [
     { name = "bm25s", specifier = ">=0.2" },
     { name = "datasets", specifier = ">=4.0" },
     { name = "dvc", specifier = ">=3.55" },
+    { name = "fastapi", specifier = ">=0.115" },
     { name = "kaggle", specifier = ">=1.8" },
     { name = "kiwipiepy", specifier = ">=0.21" },
     { name = "langgraph", specifier = ">=1.0" },
@@ -1953,6 +1956,7 @@ ml = [
     { name = "transformers", specifier = ">=5.0" },
     { name = "triton-windows", marker = "sys_platform == 'win32'", specifier = ">=3.7,<3.8" },
     { name = "trl", specifier = ">=0.25" },
+    { name = "uvicorn", specifier = ">=0.30" },
 ]
 
 [[package]]
